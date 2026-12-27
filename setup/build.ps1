@@ -67,8 +67,8 @@ function Invoke-R5Build([string[]]$More) {
     & dotnet $compiler @options @More
     if ($LASTEXITCODE) {throw 'Compilation failed'}
 }
-foreach ($suite in 'R5CheckTests','SetupTests') {
-    Invoke-R5Build (@('/target:exe',"/out:$work\$suite.exe","/main:$suite") + @(Get-ChildItem "$PSScriptRoot\tests\*.cs" -File | ForEach-Object FullName))
+foreach ($suite in 'R5CheckTests','TrackModeTests','SharedSpeedTests','SetupTests') {
+    Invoke-R5Build (@('/target:exe',"/out:$work\$suite.exe","/main:$suite","$project\src\SideSpeed.cs") + @(Get-ChildItem "$PSScriptRoot\tests\*.cs" -File | ForEach-Object FullName))
     & "$work\$suite.exe" "$Images\R5-840-OEM.bin" "$Images\R5-840-HS2-Fade.bin" $Original
     if ($LASTEXITCODE) {throw "Offline test failed: $suite"}
 }

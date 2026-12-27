@@ -148,7 +148,73 @@ function configTop(){
 function footer(){
  return `<div id="saveBar" class="between sticky"${page==='buttons'&&!edits()?' hidden':''}><p>${edits()?`Изменения для профиля ${slot} · ${Object.keys(drawer).map(k=>fields[k]).join(', ')}`:connected()?'Настройки считаны с мыши.':'Данные недоступны.'}</p><div class="row mini">${btn('discard','Отменить','','quiet',!edits()||busy==='write')}${btn('apply',page==='buttons'?'Сохранить в мышь':'Применить','check','primary',!edits()||disabled())}</div></div>`;
 }
-function updateBar(){if($('#saveBar'))$('#saveBar').outerHTML=footer()}
+function updateBar(){if(page==='sensor')paintTracking();if($('#saveBar'))$('#saveBar').outerHTML=footer()}
+// The native bridge independently checks profile, connection, previous value
+// and readback. Keep this setting out of presets and the legacy JSON archive.
+let trackingValue=null,trackingPending=null,trackingSerial=0,trackingDue=false;
+const trackingKey=()=>connected()?num()+'-'+(dev.wired?'usb':'radio'):'';
+function trackingBlocked(){
+ if(!connected()||!dev.ok)return 'Нет данных мыши.';
+ if(driver)return 'Закройте DriverCore, затем обновите данные.';
+ if(ledOwnsDevice571())return 'Сначала завершите управление подсветкой с ПК.';
+ if(edits()||macroDirty()||sideDirty())return 'Сохраните или отмените правки перед переключением.';
+ return '';
+}
+function trackingPanel(){
+ const key=trackingKey(),data=trackingValue?.key===key?trackingValue:null;
+ const unavailable=trackingBlocked(),pending=trackingPending;
+ const title='Охота на акул',valid=typeof data?.enabled==='boolean';
+ const label=valid?(data.enabled?'Включён':'Выключен')+' · профиль '+num():'';
+ const note=unavailable||data?.error||'Соревновательный режим сенсора. Повышает расход заряда.';
+ const status=pending?(pending.write?'Сверяю запись…':'Читаю режим…'):label;
+ const control=valid?sw('trackingToggle',data.enabled,title,!!unavailable||!!pending||!!busy):
+   btn('trackingRead',data?.error?'Повторить':'Считать','refresh','outline',!!unavailable||!!pending||!!busy);
+ return setting(title,(status?'<strong class="'+(data?.enabled?'lime':'muted')+'">'+status+'</strong><br>':'')+esc(note),control);
+}
+function paintTracking(){
+ const panel=$('#trackingMode');
+ if(panel)panel.innerHTML=trackingPanel();
+}
+function requestTracking(write=false){
+ if(page!=='sensor'||!native||trackingPending||trackingBlocked()||busy||confirmFn||test.active||recSession)return;
+ const key=trackingKey(),enabled=trackingValue?.enabled;
+ if(write&&(trackingValue?.key!==key||typeof enabled!=='boolean'))return;
+ const request={id:++trackingSerial,profile:num(),wired:!!dev.wired};
+ if(write){request.previous=enabled;request.enabled=!enabled}
+ trackingPending={key,id:request.id,write,target:request.enabled};
+ paintTracking();post(write?'trackSet':'trackRead',request);
+}
+function checkTracking(){
+ if(page!=='sensor')return;
+ paintTracking();
+ if(!trackingDue||busy)return;
+ trackingDue=false;
+ if(trackingValue?.key!==trackingKey())requestTracking();
+}
+function toggleTracking(){
+ const prior=trackingValue,key=trackingKey();
+ if(!prior||prior.key!==key||typeof prior.enabled!=='boolean'||busy||trackingPending||trackingBlocked())return;
+ const action=prior.enabled?'Выключить':'Включить';
+ ask(action+' «Охоту на акул»?',
+   '<p>Профиль '+num()+' · '+activeName()+'</p><p>Изменится только соревновательный режим сенсора. При включении расход заряда повышается. Макросы, DPI и частота опроса сохранятся.</p>',
+   'Записать в мышь',()=>{
+    if(page!=='sensor'||busy||trackingPending||key!==trackingKey()||trackingValue?.enabled!==prior.enabled||trackingBlocked())
+      return toast('Данные изменились. Обновите состояние режима.',true);
+    requestTracking(true);
+   });
+}
+function trackingReply(d){
+ const task=trackingPending;
+ if(!task||task.id!==d?.id)return;
+ trackingPending=null;
+ if(task.key!==trackingKey()){trackingValue=null;paintTracking();return}
+ const r=d.result;
+ const valid=r?.ok===true&&r.profile===num()&&r.wired===!!dev.wired&&typeof r.trackMode==='boolean'&&
+   (!task.write||(r.changed===true&&r.trackMode===task.target));
+ trackingValue=valid?{key:task.key,enabled:r.trackMode}:{key:task.key,error:r?.error||'Режим не подтверждён мышью.'};
+ paintTracking();
+ if(task.write)toast(valid?'R5 подтвердила режим «Охота на акул» · '+(r.trackMode?'включён':'выключен'):trackingValue.error,!valid);
+}
 function sensor(){
  const d=val('dpi')||[],st=val('stage'),hz=val('hz'),sl=val('sleep');
  stagePos=Math.max(0,Math.min((st||1)-1,d.length-1));
@@ -170,6 +236,7 @@ function sensor(){
  ${setting('Высота отрыва, мм','',options('lod',dev.lod07?[.7,1,2]:[1,2],val('lod')))}
  ${setting('Фильтр дребезга','Задержка повторного нажатия.',select('debounce',Object.fromEntries(Array.from({length:16},(_,i)=>[i,i+' мс'])),val('debounce'),dev.debounce==null))}
  ${setting('Переход в сон','',select('sleep',sleepers,sl,sl==null))}
+ <div id="trackingMode" aria-live="polite">${trackingPanel()}</div>
  ${booleans.map(([k,t,d])=>setting(t,d,sw('toggle:'+k,val(k),t,dev[k]==null))).join('')}
  ${setting('Индикатор приёмника',dev.wired?'Доступен через приёмник 2,4 ГГц.':val('receiverLed')==null?'Нет ответа приёмника.':'Настройка для этого профиля.',sw('toggle:receiverLed',val('receiverLed'),'Индикатор приёмника',val('receiverLed')==null||dev.wired))}</section></div>${footer()}`;
 }

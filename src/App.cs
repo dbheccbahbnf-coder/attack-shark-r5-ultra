@@ -16,7 +16,7 @@ using Map = System.Collections.Generic.Dictionary<string,object>;
 [assembly:AssemblyTitle("ATTACK SHARK R5 ULTRA PRO")]
 [assembly:AssemblyProduct("R5 Ultra Pro · Независимое приложение")]
 [assembly:AssemblyVersion("5.7.3.0")]
-[assembly:AssemblyFileVersion("5.7.3.0")]
+[assembly:AssemblyFileVersion("5.7.3.1")]
 
 public sealed class Preferences {
  public string[] names = {"Основной","Игры","Работа"};
@@ -280,6 +280,45 @@ internal partial class MainWindow:Form {
    if(!testing)return;
    testing=false;fast.Stop();diag.Stop();Send("diag",json.DeserializeObject(diag.Snapshot()));rules.Reset();
  }
+ // TrackingMode has its own profile-scoped HID transaction. It is not part
+ // of a sensor preset, a legacy archive, or the firmware update session.
+ async void TrackingMode(bool write, Map data){
+   int id=0;
+   bool acquired=false;
+   try{
+     if(data==null||!data.TryGetValue("id",out var token)||!(token is int)|| (id=(int)token)<1||
+        !data.TryGetValue("profile",out var p)||!(p is int)||!data.TryGetValue("wired",out var w)||!(w is bool))
+       throw new InvalidOperationException("Проверьте параметры запроса.");
+     int profile=(int)p;bool wired=(bool)w;
+     if(!ready||busy||testing||pulse.Active||nativeBusy||quitting||recordingMacro||hsStop!=null||
+         lampStop!=null||File.Exists(lampFile)||pendingPlan!=null)
+       throw new InvalidOperationException("Завершите текущую операцию с мышью.");
+     if(!Connected||!Bool("ok")||Int("profile")!=profile||Bool("wired")!=wired)
+       throw new InvalidOperationException("Профиль или подключение изменились. Обновите данные.");
+     if(CheckDriver())throw new InvalidOperationException("Закройте DriverCore через трей.");
+     bool from=false,to=false;
+     if(write){
+       if(editing||editingLight)throw new InvalidOperationException("Сначала сохраните или отмените правки.");
+       if(!data.TryGetValue("previous",out var old)||!(old is bool)||
+          !data.TryGetValue("enabled",out var value)||!(value is bool)||(bool)old==(bool)value)
+         throw new InvalidOperationException("Проверьте состояние режима.");
+       from=(bool)old;to=(bool)value;
+     }
+#if SMOKE
+     throw new InvalidOperationException("Тестовая сборка не управляет сенсором.");
+#else
+     acquired=true;busy=true;noClose=write;
+     Send("busy",write?"trackWrite":"trackRead");
+     var result=await Task.Run(()=>write?MouseHardware.SetTrackMode(profile,wired,from,to):
+                                       MouseHardware.ReadTrackMode(profile,wired));
+     if(!quitting&&!IsDisposed)Send("trackResult",new {id,result});
+#endif
+   }catch(Exception e){
+     if(!quitting&&!IsDisposed)Send("trackResult",new {id,result=new{ok=false,error=e.Message}});
+   }finally{
+     if(acquired){busy=false;noClose=false;rules.Reset();Send("busy",false);}
+   }
+ }
  void Receive(string msg){
     if(msg.Length>120000)return;
     Map m=(Map)json.DeserializeObject(msg);string op=m["op"] as string;object data=m.ContainsKey("data")?m["data"]:null;
@@ -294,6 +333,7 @@ internal partial class MainWindow:Form {
 #endif
        return;
     }
+   if(ready && (op=="trackRead"||op=="trackSet")){TrackingMode(op=="trackSet",data as Map);return;}
    if(ready && op=="hsPreviewStop"){hsStop?.Set();return;}
    if(ready && op=="hsPreview"){StartPreview(data as Map);return;}
    if(hsStop!=null){

@@ -167,6 +167,8 @@ function issueMemory(op,data={}){
  macroTask=op;mcResult='';bankError='';mcAwait=data;post(op,data);if(page==='macros')render();return true;
 }
 function requestBank(force=false){
+ if(mcSpeedView&&page==='macros'){updateMacroStatus();return}
+ if(sideTask)return;
  if(ledOwnsDevice571()){if(force)deviceAccess571();return}
  if(!connected()||busy||recSession||macroTask||page!=='macros')return;
  if(mcPendingOpen){let id=mcPendingOpen;mcPendingOpen=0;issueMemory('macroOpen',{id});return}
@@ -176,6 +178,7 @@ function openForButton(){
  let k=editButton;
  if(edits()){render();return toast('Сначала примените или отмените правки кнопок и сенсора.',true)}
  const go=()=>{
+    mcSpeedView=false;
     mcButton=k;mcMode=1;mcCount=1;
     const v=dev.buttons?.[k];
     if(v?.startsWith('macro:')){let [,n,m,c]=v.split(':');mcPendingOpen=+n;mcMode=+m;mcCount=+c}
@@ -544,9 +547,44 @@ function macroPanel(){
  ${links===null?'<p class="small">Не все назначения удалось проверить.</p>':''}</div>`:''}
  </section>`;
 }
+// Keep the sequence editor and the side-speed editor mutually exclusive.
+// Both speed entry points use the same device tokens, drafts and save path.
+let mcSpeedView=false;
+function mcSpeedHeader(){
+ const hint=macroDirty()?'Сохраните или отмените правки в редакторе макроса.':sideBlocked()||
+   (!connected()?'Подключите R5 для настройки боковых кнопок.':'Скорость, серии и TURBO MAX для боковых кнопок. Номера макросов сохраняются.');
+ return `<section class="panel between wrap"><div class="grow">${heading('bolt','Быстрые клики ЛКМ и пробел')}
+ <p class="small">${esc(hint)}</p></div>${btn('mc-speeds','Настроить повторы','next','primary',!connected()||driver||sideTask||sideBlocked())}</section>`;
+}
+function mcSpeedPanel(){
+ const fnHint=buttonLayer&&!fnSources().length?'Чтобы использовать слой Fn, назначьте Fn в разделе «Кнопки».':'';
+ const empty=bank?.profile===num()&&!bank.items.length;
+ return `<div id="mcBody" class="stack">
+ <section class="panel between wrap"><div class="grow">${heading('bolt','Быстрые клики ЛКМ и пробел')}
+ <p class="small">${connected()?'Профиль '+num()+' · '+activeName():'Нет связи с R5'} · ЛКМ и ПКМ защищены</p></div>
+ ${btn('mc-editor','К редактору','macros','outline',sideTask||sideDirty())}</section>
+ ${connected()?`<div class="between wrap">${layerTabs()}<small>${fnHint||'Изменения записываются в исходные номера.'}</small></div>
+ ${speedPanel()}
+ ${empty?banner('Память макросов пуста. В редакторе выберите «ЛКМ» или «Пробел» и сохраните макрос.'):''}`:
+ banner('Подключите мышь по USB или через приёмник.',true)}
+ </div>`;
+}
+function switchMacroView(quick){
+ if(page!=='macros'||quick===mcSpeedView||sideTask||sideDirty()||confirmFn)return;
+ if(quick){
+   if(!connected()||driver||sideBlocked())return;
+   const assigned=n=>sideKeys.filter(k=>dev[bankField(n)]?.[k]?.startsWith('macro:')).length;
+   if(!fnReady())buttonLayer=0;
+   else if(assigned(1-buttonLayer)>assigned(buttonLayer))buttonLayer=1-buttonLayer;
+   pickingSlot=false;
+ }
+ clearSides();mcSpeedView=quick;render(true);
+ if(!quick)requestBank();
+}
 function macros(){
+ if(mcSpeedView)return mcSpeedPanel();
  return `${driver?banner(driverMsg,true,btn('refresh','Проверить','refresh','outline',busy)):!connected()?banner('Редактор доступен. Для записи нужна R5 Ultra по USB или через приёмник.',true):''}
- <div id="mcBody" class="stack">${hsPanel572()}${memoryStrip()}${mcSlotGrid()}
+ <div id="mcBody" class="stack">${mcSpeedHeader()}${hsPanel572()}${memoryStrip()}${mcSlotGrid()}
  ${mcWarning?banner(esc(mcWarning),true):mcResult?`<div class="mcResult row">${I('check',16)}${esc(mcResult)}</div>`:''}
  <div class="mGrid">${sequencePanel()}<div class="psLaunch"${psLibrary?' inert':''}>${macroPanel()}</div></div></div>
  <div class="small row mini">${I('info',15)}Нажатия воспроизводит мышь. Для работы привязанных макросов PRO можно закрыть.</div>`;
@@ -558,7 +596,15 @@ function afterMacroRender(){
 }
 function updateMacroStatus(){
  const wrap=$('#mcBody');if(!wrap||page!=='macros')return;
- wrap.inert=!!macroTask;wrap.classList.toggle('waiting',!!macroTask);
+ if(mcSpeedView){
+   // A poll can finish after this view opens. Retry the pending read then.
+   if(!busy&&!sideTask&&!sideRows&&!sideError){
+     readSides();
+     if(sideTask||sideRows){render();return}
+   }
+   sideStatus();return;
+ }
+ wrap.inert=!!(macroTask||sideTask);wrap.classList.toggle('waiting',wrap.inert);
  if(!busy&&!macroTask){
    const put=$('[data-a=mc-put]'),del=$('[data-a=mc-delete]');
    if(put)put.disabled=mcPutDisabled();
@@ -644,7 +690,9 @@ function unbindMacro(k,layer=0){
 function macroAction(a){
  let [op,arg]=a.slice(3).split(':'),i=+arg;
  if(op==='stopRec'){finishRecording();return}
- if(recSession||macroTask||busy==='write')return;
+ if(recSession||macroTask||busy==='write'||sideTask)return;
+ if(op==='editor'||op==='speeds')return switchMacroView(op==='speeds');
+ if(mcSpeedView)return;
  switch(op){
  case 'memory':slotGrid=!slotGrid;render();break;
  case 'pan':{

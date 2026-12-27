@@ -61,6 +61,8 @@ function command(a){
  let [op,k,arg]=a.split(':');
  if(['min','max','close','quit','refresh','start','stop','reset','restore'].includes(op)){post(op);return}
  switch(op){
+ case 'trackingRead':requestTracking();break;
+ case 'trackingToggle':toggleTracking();break;
  case 'cancel':cancel();break;
  case 'confirm':{const fn=confirmFn;storePreview='';cancel();fn?.();break}
  case 'gear':fastPreset(k);break;
@@ -140,6 +142,7 @@ window.addEventListener('keydown',e=>{
 function receive({op,data:d}){
  if(op==='pulse')return pulseData(d);
  switch(op){
+ case 'trackResult':trackingReply(d);break;
  case 'showBattery':navigate('battery');break;
  case 'hsPreview':hsReply573(d);break;
  case 'lamp':lampMessage55(d);break;
@@ -160,6 +163,8 @@ function receive({op,data:d}){
  }
  case 'device':{
    let old=dev;dev=d.state;receiverDevice(old,d.write);
+   trackingValue=null;trackingDue=page==='sensor';
+   if(trackingDue&&!busy)queueMicrotask(checkTracking);
    if(!connected()||!fnReady()||old.wired!==dev.wired||old.profile!==dev.profile){
      if(buttonLayer){buttonLayer=0;clearSides()}pickingSlot=false;
      if(drawer.fnButtons&&!fnReady()){discard();toast('Слой Fn недоступен. Черновик сброшен.',true)}
@@ -193,6 +198,7 @@ function receive({op,data:d}){
    if(!busy&&page==='buttons'&&!sideRows&&!sideError&&!sideTask&&connected())render();
    if(!busy&&page==='macros'&&!latchWait52&&!macroTask&&!recSession){if((mcPendingOpen||!bank&&!bankError)&&connected())requestBank();else updateMacroStatus()}
    if(!busy)for(const el of $$('main .pCard [data-a^="profile:"]'))el.disabled=!connected()||+el.dataset.a.split(':')[1]===num();
+   if(!busy&&page==='sensor')checkTracking();
    if(busy==='write'&&!hs573)toast('Запись и проверка настроек…');
    break;
  case 'driver':driver=d;if(!recSession){if(page==='receiver')receiverBusy();else render()}break;

@@ -58,6 +58,48 @@ public static class MouseHardware
     public static string Apply(string json) { return Run(json ?? "", Native.Open); }
     internal static ILink Open() { return Native.Open(); }
 
+    // Explicit, per-profile TrackingMode transactions. Snapshot, Apply, setup
+    // probes and existing archive formats must not infer or change this flag.
+    internal static Map ReadTrackMode(int profile, bool wired)
+    {
+        return RunTrackMode(profile,wired,null,null,Native.Open);
+    }
+
+    internal static Map SetTrackMode(int profile, bool wired, bool previous, bool enabled)
+    {
+        return RunTrackMode(profile,wired,previous,enabled,Native.Open);
+    }
+
+    internal static Map RunTrackMode(int profile, bool wired, bool? previous, bool? enabled, Func<ILink> open)
+    {
+        lock (Gate)
+        {
+            Session device=null;
+            var result=new Map {{"profile",profile},{"wired",wired},{"ok",false},
+                                {"trackMode",null},{"changed",false},{"error",""}};
+            try
+            {
+                Check(profile>=1 && profile<=3,"Выберите профиль от 1 до 3.");
+                Check(previous.HasValue==enabled.HasValue,"Сначала прочитайте состояние режима «Охота на акул».");
+                bool value;
+                using (ILink link=open())
+                {
+                    device=new Session(link);
+                    value=device.TrackMode((byte)profile,wired,previous,enabled);
+                }
+                result["trackMode"]=value;
+                result["changed"]=device.WriteStarted;
+                result["ok"]=true;
+            }
+            catch (Exception e)
+            {
+                result["error"]=e.Message + (device!=null && device.WriteStarted
+                    ? " Результат записи неизвестен. Обновите показания." : "");
+            }
+            return result;
+        }
+    }
+
     // Injectable only within this assembly for offline packet tests.
     internal interface ILink : IDisposable
     {
@@ -311,7 +353,8 @@ public static class MouseHardware
             WriteStarted=true;
             byte[] r=link.Exchange(request);
             Check(r != null && r.Length == 65 && r[0] == 0 && r[1] == 0xA1 &&
-                  r[5] == group && r[6] == command && (group!=2 || r[3]==target),
+                  r[5] == group && r[6] == command &&
+                  (!(group==2 || (group==1 && command==0x13)) || r[3]==target),
                   "Мышь не подтвердила команду. Повторная запись не выполнялась.");
         }
 
@@ -327,7 +370,8 @@ public static class MouseHardware
                 var r=link.Exchange(request);
                 if (r==null || r.Length!=65 || r[0]!=0 || r[3]!=target || r[5]!=group ||
                     r[6]!=command || (args.Length>0 && r[7]!=args[0])) continue;
-                if (r[1]!=0xA1 || (group==2 ? r[4]!=length : r[4]<4)) return null;
+                bool firmware=group==0 && command==0x81;
+                if (r[1]!=0xA1 || (firmware ? r[4]<4 : r[4]!=length)) return null;
                 return r;
             }
             return null;
@@ -360,6 +404,45 @@ public static class MouseHardware
             if (link.Wired) return null;
             var r=ReadTarget(0,2,0x84,2,p);
             return r!=null && r[8]<=1 ? (bool?)(r[8]==1) : null;
+        }
+
+        void CheckTrackProfile(byte p, bool wired)
+        {
+            Check(link.Wired==wired,"Подключение R5 изменилось. Обновите показания.");
+            var active=ReadTarget(2,0,0x85,1);
+            Check(active!=null && active[7]==p,"Активный профиль не подтверждён. Обновите показания.");
+        }
+
+        bool ReadTrackFlag(byte p)
+        {
+            // R5 Ultra NewProtocol=1, for both cable and receiver. In the
+            // Windows report byte 7 is the profile, byte 8 is strictly 0/1.
+            var state=ReadTarget(2,1,0x93,2,p);
+            Check(state!=null && state[8]<=1,"Мышь не подтвердила состояние режима «Охота на акул».");
+            return state[8]==1;
+        }
+
+        internal bool TrackMode(byte p, bool wired, bool? previous, bool? enabled)
+        {
+            CheckTrackProfile(p,wired);
+            Check(Firmware(2)==LayerFirmware,"Не подтверждена версия R5 Ultra "+LayerFirmware+".");
+            // The OEM web driver keeps the model's default support for code
+            // 0, disables it for 1, and enables the 0.7 mm sensor for 2.
+            var sensor=ReadTarget(2,1,0x8f,1);
+            Check(sensor!=null && (sensor[7]==0 || sensor[7]==2),
+                  "Сенсор не подтвердил поддержку режима «Охота на акул».");
+            bool current=ReadTrackFlag(p);
+            CheckTrackProfile(p,wired);
+            if (!enabled.HasValue) return current;
+            Check(previous==current,"Состояние режима изменилось. Обновите показания перед записью.");
+            if (current==enabled.Value) return current;
+
+            Write(1,0x13,p,(byte)(enabled.Value ? 1 : 0));
+            Thread.Sleep(200); // Same settling interval as the OEM TrackingMode switch.
+            bool confirmed=ReadTrackFlag(p);
+            CheckTrackProfile(p,wired);
+            Check(confirmed==enabled.Value,"Новое состояние режима «Охота на акул» не подтверждено.");
+            return confirmed;
         }
 
         internal int Profile()

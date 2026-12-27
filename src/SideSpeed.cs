@@ -15,10 +15,13 @@ public static partial class MacroMemory
     {
         internal string Button,Kind,Token,Reason,Binding;
         internal int Id,Period,Hold,Mode,Repeat=1,PriorMode,PriorRepeat;
+        internal int SharedCount;
+        internal object[] Links=new object[0];
         internal bool Turbo,Resume;
         internal byte[] Data;
         internal object View(int layer) { return new {layer,button=Button,id=Id,kind=Kind,token=Token,period=Period,turbo=Turbo,
-            reason=Reason,hold=Hold,mode=Mode,repeat=Repeat,binding=Binding,priorMode=PriorMode,priorRepeat=PriorRepeat}; }
+            reason=Reason,hold=Hold,mode=Mode,repeat=Repeat,binding=Binding,priorMode=PriorMode,priorRepeat=PriorRepeat,
+            links=Links,sharedCount=SharedCount}; }
         internal string Target() { return Mode==0?Button:"macro:"+Id+":"+Mode+":"+Repeat; }
         internal byte[] Action()
         {
@@ -40,7 +43,7 @@ public static partial class MacroMemory
         {
             var m=raw as Map;
             string[] keys={"button","kind","id","token","period"};
-            string[] optional={"turbo","hold","mode","repeat","resume"};
+            string[] optional={"turbo","hold","mode","repeat","resume","sharedCount"};
             Check(m!=null && keys.All(m.ContainsKey) && m.Keys.All(k=>optional.Contains(k) || keys.Contains(k)),
                   "Проверьте параметры скорости.");
             object flag;
@@ -52,6 +55,7 @@ public static partial class MacroMemory
             Check((s.Button=="forward" || s.Button=="back") && (s.Kind=="click" || s.Kind=="space")
                   && s.Token!=null && s.Token.Length==44,"Повторно считайте скорости с мыши.");
             Check(m.ContainsKey("mode")==m.ContainsKey("repeat"),"Укажите режим и число циклов.");
+            if(m.ContainsKey("sharedCount"))s.SharedCount=Number(m["sharedCount"],0,24,"назначения общего макроса");
             s.Mode=m.ContainsKey("mode")?Number(m["mode"],0,3,"режим"):-1;
             if(m.ContainsKey("repeat"))s.Repeat=Number(m["repeat"],1,s.Mode==1?255:1,"циклы");
             s.Hold=m.ContainsKey("hold")?Number(m["hold"],turbo?0:1,turbo?0:s.Period-1,"нажатие"):-1;
@@ -81,8 +85,7 @@ public static partial class MacroMemory
                     var items=m["changes"] as object[];
                     Check(items!=null && items.Length>=1 && items.Length<=2,"Выберите одну или две боковые кнопки.");
                     changes=items.Select(Speed.Parse).ToArray();
-                    Check(changes.Select(s=>s.Id).Distinct().Count()==items.Length &&
-                          changes.Select(s=>s.Button).Distinct().Count()==items.Length,"Кнопка или номер макроса указаны дважды.");
+                    Check(changes.Select(s=>s.Button).Distinct().Count()==items.Length,"Кнопка указана дважды.");
                 }
                 result["layer"]=layer;
                 using(var link=open())
@@ -111,6 +114,31 @@ public static partial class MacroMemory
     sealed partial class Memory
     {
         internal byte SpeedLayer;
+        // Retain every verified mapping, including non-macro buttons, to detect
+        // collateral changes without switching profiles or writing any backups.
+        List<Reference> speedMap;
+        List<Reference> SpeedMap()
+        {
+            var all=new List<Reference>();
+            for(byte p=1;p<=3;p++)
+                for(byte layer=0;layer<=1;layer++)
+                    foreach(var button in MouseHardware.ButtonIds)
+                    {
+                        string value=device.Binding(p,button.Value,layer);
+                        if(value==null || value=="custom")return null;
+                        int id=value.StartsWith("macro:",StringComparison.Ordinal)?Int32.Parse(value.Split(':')[1]):0;
+                        all.Add(new Reference{id=id,profile=p,layer=layer,button=button.Key,binding=value});
+                    }
+            return all;
+        }
+
+        static void CheckSpeedMap(List<Reference> expected,List<Reference> actual)
+        {
+            Check(expected!=null && actual!=null && expected.Count==actual.Count &&
+                  expected.Zip(actual,(a,b)=>a.profile==b.profile && a.layer==b.layer && a.button==b.button &&
+                  a.binding==b.binding).All(ok=>ok),"Назначения кнопок изменились. Считайте настройки заново.");
+        }
+
         // A detached button stores its regular Forward/Back action. Its previous
         // macro ID is offered only for the current edit session, never guessed.
         Speed InspectSpeed(string button,List<Reference> refs,Speed detached=null)
@@ -135,10 +163,13 @@ public static partial class MacroMemory
                 if(refs==null || !refs.Any(r=>r.id==id && r.button==button && r.profile==Profile &&
                        r.layer==SpeedLayer && r.binding==binding))
                     {s.Reason="Не удалось проверить все назначения.";return s;}
-                if(refs.Count(r=>r.id==id)!=1)
-                    {s.Reason="Макрос №"+id+" общий. Для изменения скорости оставьте одно назначение на всех слоях и профилях.";return s;}
             }
 
+            var uses=refs.Where(r=>r.id==id).ToArray();
+            s.Links=uses.Select(r=>new{r.profile,r.layer,r.button,r.binding}).ToArray();
+            s.SharedCount=uses.Length>1?uses.Length:0;
+            if(uses.Any(r=>!new[]{"forward","back","middle","dpi"}.Contains(r.button)))
+                {s.Reason="Макрос используется на защищённой кнопке. Изменение скорости недоступно.";return s;}
             sizes[id]=Size(id);
             if(sizes[id]<=0){s.Reason="Не удалось прочитать макрос №"+id+".";return s;}
             s.Reason="Поддерживаются обычный повтор и TURBO MAX для ЛКМ или пробела.";
@@ -158,13 +189,15 @@ public static partial class MacroMemory
             s.Id=id;s.Data=b;s.Reason=null;
             var context=new byte[]{MouseHardware.ButtonIds[button],SpeedLayer,(byte)(link.Wired?1:0),
                 (byte)s.Mode,(byte)s.Repeat,(byte)s.PriorMode,(byte)s.PriorRepeat};
-            s.Token=Tag(id,Profile,context.Concat(b).ToArray());
+            // Include the other profiles, layers, trigger modes and burst counts
+            // in the revision even when two rows point to the same eight bytes.
+            s.Token=EditRevision(id,Tag(id,Profile,context.Concat(b).ToArray()),refs);
             return s;
         }
 
         internal Speed[] SpeedRows(IEnumerable<Speed> detached=null)
         {
-            var refs=References();
+            var refs=speedMap=SpeedMap();
             var rows=new[]{"forward","back"}.Select(k=>
                 InspectSpeed(k,refs,detached?.SingleOrDefault(x=>x.Button==k))).ToArray();
             Guard();
@@ -175,50 +208,68 @@ public static partial class MacroMemory
         {
             const string stale="Назначение или макрос изменились. Считайте настройки заново.";
             var expected=new Dictionary<int,byte[]>();
+            var bindings=speedMap;
             var detached=new List<Speed>();
             // Preflight both sides completely before the first write.
             foreach(var s in changes)
             {
                 var old=rows.SingleOrDefault(s.Matches);
                 Check(old!=null && s.Resume==(old.Mode==0),stale);
+                Check(s.SharedCount==old.SharedCount,"Подтвердите все назначения общего макроса №"+s.Id+".");
                 if(s.Mode<0){s.Mode=old.Mode;s.Repeat=old.Repeat;}
+                Check(s.Mode!=0 || old.SharedCount==0,"Общее назначение нельзя снять через настройку скорости.");
                 if(s.Hold<0)s.Hold=s.Period==old.Period?old.Hold:s.Period/2;
                 var next=s.Encode();
                 if(s.Mode==0 || s.Resume)Check(old.Data.SequenceEqual(next),"Отделите изменение скорости от снятия или возврата макроса.");
                 if(s.Mode==0)detached.Add(old);
-                expected.Add(s.Id,next);
+                if(expected.ContainsKey(s.Id))
+                    Check(expected[s.Id].SequenceEqual(next),"У общего номера на обеих кнопках должна быть одна скорость и одинаковые паузы.");
+                else expected.Add(s.Id,next);
             }
-            foreach(var s in changes)
+            // All rows for a shared ID agree on the bytes before any write.
+            // Modes are local to the individual binding, not to the slot.
+            foreach(var group in changes.GroupBy(s=>s.Id))
             {
-                var old=rows.Single(s.Matches);
-                var next=expected[s.Id];
-                var before=InspectSpeed(s.Button,References(),s.Resume?s:null);
-                Check(s.Matches(before),stale);
+                int id=group.Key;
+                var next=expected[id];
+                var refs=SpeedMap();
+                CheckSpeedMap(bindings,refs);
+                foreach(var s in group)
+                    Check(s.Matches(InspectSpeed(s.Button,refs,s.Resume?s:null)),stale);
                 Guard();
-                if(!old.Data.SequenceEqual(next))
+                bool verify= !rows.Single(group.First().Matches).Data.SequenceEqual(next);
+                if(verify)
                 {
                     // Exactly one eight-byte block at offset zero. No allocation, deletion or write retry.
                     var block=new byte[15];
-                    Buffer.BlockCopy(Header(s.Id,0),0,block,0,6); block[6]=8;
+                    Buffer.BlockCopy(Header(id,0),0,block,0,6); block[6]=8;
                     Buffer.BlockCopy(next,0,block,7,8);
-                    Write(s.Id,3,block);
-                    before=InspectSpeed(s.Button,References());
-                    Check(before.Reason==null && before.Binding==old.Binding && before.Id==s.Id &&
-                          before.Data.SequenceEqual(next),"Мышь не подтвердила скорость макроса №"+s.Id+".");
+                    Write(id,3,block);
+                    Check(ReadBytes(id).SequenceEqual(next),"Мышь не подтвердила скорость макроса №"+id+".");
                     Guard();
                 }
-                if(s.Target()!=old.Binding)
+                foreach(var s in group)
                 {
+                    var old=rows.Single(s.Matches);
+                    if(s.Target()==old.Binding)continue;
+                    if(verify)
+                    {
+                        CheckSpeedMap(bindings,SpeedMap());
+                        Check(ReadBytes(id).SequenceEqual(next),stale);
+                    }
                     Check(device.Binding((byte)Profile,MouseHardware.ButtonIds[s.Button],SpeedLayer)==old.Binding,stale);
                     Guard();
                     WriteStarted=true;
                     device.Assign((byte)Profile,s.Button,s.Action(),SpeedLayer);
                     Check(device.Binding((byte)Profile,MouseHardware.ButtonIds[s.Button],SpeedLayer)==s.Target(),
                         "Мышь не подтвердила режим запуска.");
+                    bindings.Single(x=>x.profile==Profile && x.layer==SpeedLayer && x.button==s.Button).binding=s.Target();
+                    verify=true;
                     Guard();
                 }
             }
             var final=SpeedRows(detached);
+            CheckSpeedMap(bindings,speedMap);
             foreach(var s in changes)
                 Check(final.Any(r=>r.Button==s.Button && r.Id==s.Id && r.Kind==s.Kind && r.Reason==null &&
                       r.Binding==s.Target() && r.Mode==s.Mode && r.Repeat==s.Repeat && r.Data.SequenceEqual(expected[s.Id])),

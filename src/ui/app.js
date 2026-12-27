@@ -89,7 +89,9 @@ function navigate(k){
  if(page==='pulse'&&k!=='pulse')pulseLeave();
  if(page==='lab'&&k!==page&&test.active)post('stop');
  if(page==='battery'&&k!==page)stopPreview51(true);
- page=k;render(true);if(enteringReceiver)receiverEnter();if(k==='battery')post('history');
+ if(page==='macros'&&k!==page)mcSpeedView=false;
+ if(k!==page){trackingDue=k==='sensor';if(trackingDue)trackingValue=null}
+ page=k;render(true);if(k==='sensor')checkTracking();if(enteringReceiver)receiverEnter();if(k==='battery')post('history');
  if(k==='macros')requestBank();if(k==='storage'&&connected()&&!busy&&!storageData&&!ledOwnsDevice571())post('storeList');
 }
 function metric(target,label,icon,v,unit,foot,scale){
