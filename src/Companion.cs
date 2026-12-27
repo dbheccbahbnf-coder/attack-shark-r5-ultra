@@ -84,6 +84,7 @@ public sealed class Companion : IDisposable
         public bool alerts { get; set; }
         public ChargePalette chargePalette { get; set; }
         public bool blueLamp { get; set; }
+        public bool fadeHs { get; set; }
         public int? ledColor { get; set; }
         public bool lowBlink { get; set; } = true;
         public int lowBlinkAt { get; set; } = 5;
@@ -102,6 +103,7 @@ public sealed class Companion : IDisposable
         }
         internal bool Low { get { return lowBlink && connected && battery >= 0 && battery <= lowBlinkAt; } }
         internal bool CanBlink { get { return Low && (motion == "full" || motion == "light"); } }
+        internal int HalfCycle { get { return blueLamp && fadeHs && battery <= 5 ? 500 : 800; } }
         internal Color Frame(bool soft)
         {
             if (!soft || !Low) return Accent;
@@ -116,7 +118,7 @@ public sealed class Companion : IDisposable
                     if (!connected || !battery.HasValue || battery < 0 || battery > 100) return BatteryTint(null);
                     // Hardware may hold the last confirmed color while smoothing a new reading.
                     // A low-charge warning always takes priority over an older color.
-                    int rgb24 = Low || battery <= 5 ? 0xff0000 : ledColor ?? ChargePalette.BlueRed(battery.Value);
+                    int rgb24 = Low || battery <= 5 ? 0xff0000 : ledColor ?? ChargePalette.BlueRed(battery.Value,fadeHs);
                     return Color.FromArgb(rgb24 >> 16, (rgb24 >> 8) & 255, rgb24 & 255);
                 }
                 if (Low) return Color.FromArgb(255,78,91);
@@ -216,7 +218,7 @@ public sealed class Companion : IDisposable
 
     [DllImport("user32.dll", EntryPoint="SystemParametersInfoW")]
     private static extern bool SystemParametersInfo(uint action, uint param, out int value, uint flags);
-    internal static bool SoftPhase(long now) { return now % 1600 >= 800; }
+    internal static bool SoftPhase(long now, int halfCycle = 800) { return now % (2 * halfCycle) >= halfCycle; }
     // Both surfaces share a UTC-aligned clock. A tick only swaps cached artwork,
     // so it never polls the mouse, records history or generates notifications.
     private void UpdatePhase()
@@ -227,10 +229,11 @@ public sealed class Companion : IDisposable
         bool animate = current.CanBlink && !SystemInformation.HighContrast &&
             SystemParametersInfo(0x1042 /* SPI_GETCLIENTAREAANIMATION */,0,out enabled,0) && enabled != 0;
         long now = Now();
-        bool soft = animate && SoftPhase(now);
+        int halfCycle = current.HalfCycle;
+        bool soft = animate && SoftPhase(now, halfCycle);
         if (animate)
         {
-            blink.Interval = Math.Max(16, 800 - (int)(now % 800));
+            blink.Interval = Math.Max(16, halfCycle - (int)(now % halfCycle));
             blink.Start();
         }
         SetIcon(current,soft);
@@ -253,7 +256,7 @@ public sealed class Companion : IDisposable
     [DllImport("user32.dll")] private static extern bool DestroyIcon(IntPtr hIcon);
     private void SetIcon(Reading s, bool soft)
     {
-        string key = s.Accent.ToArgb() + "/" + s.battery + "/" + s.IsCharging + "/" + s.Low + "/" + s.motion + "/" + s.blueLamp;
+        string key = s.Accent.ToArgb() + "/" + s.battery + "/" + s.IsCharging + "/" + s.Low + "/" + s.motion + "/" + s.blueLamp + "/" + s.fadeHs;
         if (key != iconKey)
         {
             var next = MakeIcon(s);

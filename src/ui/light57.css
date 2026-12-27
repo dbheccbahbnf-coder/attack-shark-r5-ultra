@@ -262,3 +262,78 @@ html[data-low54] .mapStage40 .litMouse51.live51:after{animation:none!important;o
 #hsWarning572:empty{display:none}
 @media(max-width:980px){.hsPanel572{gap:9px;padding:10px 12px}.hsPanel572 p{font-size:12px}.hsPanel572 button{padding-inline:10px;font-size:12px}}
 @media(max-height:700px){#modal .dialog:has(.hsDialog572){padding:17px;gap:11px}.hsDialog572{gap:9px}.hsDialog572 p{font-size:12px}#hsDiff572{gap:7px;padding:10px}.hsFirmware572{padding:9px 11px}}
+
+/* 5.7.3 · HS2. The on-mouse sample has its own clock. */
+.battery #hsActions573{gap:7px 10px}
+#hsActions573[hidden],#hsHint573[hidden],#hsPlay573[hidden]{display:none}
+#hsActions573 button{font-weight:600;min-height:36px;font-size:12px;padding:7px 11px}
+#hsActions573 #hsShow573{display:inline-flex;align-items:center;gap:7px;border-color:#759aff75;color:#e3ecff;background:#4165bd40}
+#hsActions573 #hsShow573:enabled:hover{background:#3562ce75;border-color:#a8c6ff}
+#hsActions573 #hsScale573,#hsStop573{color:#d6e0f6;background:#131b2b;border-color:#3a495e}
+#hsActions573 #actual51{padding-inline:1px}
+#hsHint573{margin-top:8px;line-height:1.45;color:#adbcd4;font-size:12px;max-width:76ch}
+#hsPlay573{padding:10px 12px;margin-top:12px;border:1px solid #53679e88;background:#111b2fe8;border-radius:12px}
+.hsTrack573,.hsBody573{display:flex;align-items:center;gap:10px}
+.hsTrack573 strong{font-size:14px;line-height:1.32;color:#e3ebff}
+.hsTrack573 span{font-size:10px;font-weight:800;letter-spacing:1px;background:#36528473;color:#bdd1ff;border-radius:5px;padding:4px 6px}
+.hsTrack573 time{font:600 13px var(--font);font-variant-numeric:tabular-nums;color:#c4dbff;margin-left:auto;white-space:nowrap}
+.hsBody573{margin-top:6px;justify-content:space-between}
+#hsText573{font-size:12px;line-height:1.45;color:#bdcce6;overflow-wrap:anywhere}
+#hsStop573{flex-shrink:0;min-height:31px;font-size:12px;padding:5px 9px}
+.hsConfirm573{display:grid;gap:10px}
+.hsConfirm573 p{font-size:14px;line-height:1.46}
+.chargeStage51.hsLive573,.chargeStage51.hsLive573 :is(#chargeArc51,.locator57,.mouseLamp51,.mouseMesh51,.litMouse51,.orbit51,.aura57),
+.chargeStage51.hsLive573 .litMouse51:after{transition:none!important}
+.chargeStage51.hsDark573 :is(.mouseLamp51,.mouseMesh51,.aura57),.chargeStage51.hsDark573 .litMouse51:after{opacity:0!important}
+.chargeStage51.hsDark573 :is(.powerMode51,#chargeValue51){color:#d6e0ef}
+.battery>section[inert]{opacity:.56}
+@media(max-width:1050px){
+  .battery #hsActions573{gap:6px}
+  #hsActions573 button,#hsActions573 #sweep51{padding-inline:8px;font-size:11.5px}
+  #hsActions573 #hsShow573{gap:5px}
+  #hsHint573{font-size:11.5px}
+}
+@media(max-width:840px){
+  #hsActions573 #hsShow573 svg{display:none}
+  .hsBody573{flex-wrap:wrap}
+}
+
+/* Separate HS2 playback from the desktop animation and LED-A. */
+.battery #hsActions573 #hsScale573{color:#121909;border:1px solid #d5ff71;background:linear-gradient(100deg,#bff536,#dcff8c);font-weight:750}
+.battery #hsActions573 #hsScale573:enabled:hover{background:#e2ff9f;box-shadow:0 3px 16px #c5ff4321}
+.battery #hsActions573 #hsScale573:disabled{background:#202939;border-color:#404c67;color:#a6b0bd}
+.battery #hsActions573 #sweep51{background:transparent;color:#9daec9;border:1px solid transparent;text-decoration:underline;text-underline-offset:3px}
+.battery #hsActions573 #sweep51:enabled:hover{color:#eaf1ff}
+.battery .lamp55:not(.running):not(.pending57) #lampPower55{color:#c8d6ed;background:#212a39;border:1px solid #435069}
+.battery .lamp55 .lampInfo55{min-width:0}
+.battery #hsPlay573 #hsState573{color:#c7fa62}
+
+/* HS2 and HS2 Fade use the same physical-preview controls. */
+.hsChoice574{display:grid;grid-template-columns:auto minmax(110px,1fr);align-items:center;gap:7px 20px;margin:6px 0 13px}
+.hsType574{display:inline-flex;gap:4px;padding:3px;border:1px solid #49567599;background:#0c1323bf;border-radius:11px;width:max-content}
+.hsType574 button{background:transparent;color:#a8b7d1;font-weight:650;font-size:12px;line-height:1.2;min-height:30px;padding:6px 15px;border:1px solid transparent;border-radius:8px;white-space:nowrap}
+.hsType574 button[aria-pressed=true]{color:white;border-color:#94b1ff73;background:linear-gradient(112deg,#344a7c,#243052);box-shadow:0 2px 6px #0002,inset 0 1px 0 #ffffff17}
+.hsType574 button:enabled:hover{border-color:#b1ccffc4;color:#fff}
+.hsLight574{min-width:0}
+.hsLight574>div{display:flex;align-items:baseline;justify-content:space-between;gap:4px;font-size:12px;color:#c3d1ef}
+#hsBrightness574{font-size:14px;font-weight:700;color:#e3ecff;font-variant-numeric:tabular-nums}
+.hsLight574 i{display:block;position:relative;margin:6px 0 2px;height:5px;border-radius:6px;background:#394568}
+.hsLight574 b{display:block;height:100%;width:var(--hsIntensity574,0%);border-radius:inherit;background:linear-gradient(90deg,var(--shine57),var(--lit57));box-shadow:0 0 8px var(--wash57)}
+.hsCaption574{grid-column:1/-1;color:#adbbd4;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.battery .hsFade574 .orb51 .energyMouse51.live51 .mouseMesh51{background:radial-gradient(ellipse at 50% 66%,var(--preview51) 0%,var(--preview51) 20%,transparent 68%)}
+.battery .hsFade574 .orb51 .energyMouse51.live51 .mouseLamp51{box-shadow:0 0 .11em .04em var(--preview51),0 0 .55em .19em var(--preview51)}
+.battery .hsFade574 .pigment57 i{background:var(--preview51)}
+html[data-dim54] .fadeCritical574.warning53 .orb51 .energyMouse51.live51 :is(.mouseMesh51,.mouseLamp51),
+html[data-dim54] .fadeCritical574.warning53 .orb51 .energyMouse51.live51:after{opacity:0!important}
+html[data-motion=full] .chargeStage51:not(.hsLive573,.fadeCritical574) .hsLight574 b{transition:width .14s linear}
+html[data-motion=full] .chargeStage51.hsFade574:not(.running51,.hsLive573,.fadeCritical574){transition:--preview51 .26s ease}
+@media(max-width:980px){
+ .hsChoice574{gap:6px 14px;margin:6px 0 9px}
+ .hsType574 button{font-size:11.5px;min-height:27px;padding:5px 10px}
+ .hsCaption574{font-size:11.5px}
+ .hsLight574>div{font-size:11.5px}
+ .chargeStage51 .powerTitle51{margin:10px 0}
+}
+@media(max-width:530px){.hsChoice574{grid-template-columns:1fr}}
+
+.battery .lamp55 .lampAuto56[hidden],.battery .lamp55 .lampOps55 button[hidden]{display:none!important}.battery .lampOps55 #legacyFade{color:#b4c6de;font-size:12px;background:transparent}

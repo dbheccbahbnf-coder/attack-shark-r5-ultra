@@ -1,4 +1,4 @@
-"""Reproduce the exact HS2 application from a local OEM 840 image. No USB."""
+"""Reproduce the HS2 Fade application from a local OEM 840 image. No USB."""
 from argparse import ArgumentParser
 from io import StringIO
 import json
@@ -11,7 +11,7 @@ import tempfile
 from verify import BASE, OEM_HEX, OEM_BIN, RANGES, digest, decode, check, check_diff, verify
 
 HERE = Path(__file__).resolve().parent
-LED = "f87207640582d3246f61632e4c0f374aa33b5d3bc2e5c7dd500bfa3cc614b9d1"
+LED = "f4e441a0b77d593b3e274c2b0544d6c839d968a1a8ac73fb43e4e75e75517ac7"
 SELECTOR = "788b3ec968260b05225c664e5686acef69afa14802a39cda2d8d29a3d4f70503"
 
 
@@ -50,7 +50,7 @@ def assemble(stem, expected):
 
 def build(oem_path, out):
     image, oem = decode(oem_path.read_bytes(), OEM_HEX, OEM_BIN)
-    light = assemble("hs2", LED)
+    light = assemble("fade", LED)
     selector = assemble("selector", SELECTOR)
     boot = RANGES[0][0]
     check(len(light) == 0x353B4 - boot, "LED code layout")
@@ -69,9 +69,9 @@ def build(oem_path, out):
     buf = StringIO()
     image.write_hex_file(buf, byte_count=16)
     raw = ("\r\n".join(buf.getvalue().splitlines()) + "\r\n").encode("ascii")
-    check(digest(raw) == info["sha256"]["R5-840-HS2.hex"], "Serialization mismatch")
+    check(digest(raw) == info["sha256"]["R5-840-HS2-Fade.hex"], "Serialization mismatch")
     files = {
-        "R5-840-HS2.hex": raw, "R5-840-HS2.bin": hs2, "R5-840-OEM.bin": oem,
+        "R5-840-HS2-Fade.hex": raw, "R5-840-HS2-Fade.bin": hs2, "R5-840-OEM.bin": oem,
         "manifest.json": (json.dumps(info, indent=2) + "\n").encode("ascii"),
     }
     out.mkdir(exist_ok=True, parents=True)

@@ -43,7 +43,7 @@ internal partial class MainWindow
    if(op=="storeCreate"||op=="storeOpen"||op=="storeKey"){
      nativeBusy=true;
      try{
-       using(FileDialog f=op=="storeCreate"?(FileDialog)new SaveFileDialog{Title="Сохранить оба слоя, профили и макросы",DefaultExt="r5backup",FileName="R5-Ultra-5.7.2-"+DateTime.Now.ToString("yyyy-MM-dd_HHmmss")+".r5backup"}:new OpenFileDialog{Title=op=="storeKey"?"Выберите копию с нужной кнопкой":"Сравнить копию с мышью",CheckFileExists=true}){
+       using(FileDialog f=op=="storeCreate"?(FileDialog)new SaveFileDialog{Title="Сохранить оба слоя, профили и макросы",DefaultExt="r5backup",FileName="R5-Ultra-5.7.3-"+DateTime.Now.ToString("yyyy-MM-dd_HHmmss")+".r5backup"}:new OpenFileDialog{Title=op=="storeKey"?"Выберите копию с нужной кнопкой":"Сравнить копию с мышью",CheckFileExists=true}){
          f.Filter=filter;
          if(f.ShowDialog(this)!=DialogResult.OK)return;
          path=f.FileName;

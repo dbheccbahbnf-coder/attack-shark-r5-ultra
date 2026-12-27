@@ -71,6 +71,7 @@ internal sealed class Lamp {
         return full[0]<<16 | full[1]<<8 | full[2];
     }
     internal static int BlueRed(int percent) => ChargePalette.BlueRed(percent);
+    internal static int BlueRed(int percent,bool fadeHs) => ChargePalette.BlueRed(percent,fadeHs);
     internal static bool Low(int percent){return percent>=0 && percent<=5;}
     internal static int Signal(int percent,int color,bool dark){
         return Low(percent)?(dark?0:0xff0000):color;
@@ -86,6 +87,8 @@ internal sealed class Lamp {
     // covered by one journal update. A communication error never retries a write.
     void Prepare(int[] targets){
         int[] permitted=targets.Distinct().ToArray();
+        Require(permitted.Length>=1 && permitted.Length<=6 && permitted.All(Legal),
+                "Не удалось сформировать копию цветов. Настройки не записаны.");
         if(Equal(record.expected,permitted))return;
         var staged=new Journal{original=record.original,profile=record.profile,fw=record.fw,expected=permitted};
         string tmp=file+".tmp";
@@ -121,6 +124,13 @@ internal sealed class Lamp {
         Require(Equal(rgb,Colors()),"Считанные с мыши цвета не совпадают.");
         current=rgb;
     }
+    // Recovery only. The first Fade desktop build included both the dim 15%
+    // red and the full warning red in the same journal. Recognise that exact
+    // old test sequence, including its order. New journals never exceed six.
+    static bool LegacyFadeRun(int[] values){
+        return values.Length==7 && values.SequenceEqual(new[]{
+            0x0000ff,0x1c00b4,0x370069,0x4d002d,0x5e0000,0,0xff0000});
+    }
     static Journal Load(string path){
         Require(new FileInfo(path).Length<=2048,"Неверный размер копии цветов.");
         var copy=new JavaScriptSerializer{MaxJsonLength=2048,RecursionLimit=6}
@@ -128,7 +138,7 @@ internal sealed class Lamp {
         Require(copy!=null && copy.format==1 && copy.fw==MouseHardware.LayerFirmware &&
             copy.profile>=1 && copy.profile<=3 && copy.original!=null && copy.original.Length==6 &&
             copy.original.All(Legal) && copy.expected!=null && copy.expected.Length>0 &&
-            copy.expected.Length<=6 && copy.expected.All(Legal),"Не удалось проверить копию цветов.");
+            (copy.expected.Length<=6 || LegacyFadeRun(copy.expected)) && copy.expected.All(Legal),"Не удалось проверить копию цветов.");
         return copy;
     }
     internal static int SavedSlot(string path){return Load(path).profile;}
@@ -167,10 +177,12 @@ internal sealed class Lamp {
 
     // The test is deliberately independent of the UI's preview slider.
     internal void Drive(bool test,Func<ChargePalette> palette,ManualResetEventSlim stop,
-                        Func<bool> conflict,Action<int,bool,int,int,string> publish,bool blueRed=false){
+                        Func<bool> conflict,Action<int,bool,int,int,string> publish,bool blueRed=false,bool fadeHs=false){
         var watch=Stopwatch.StartNew();
         var paletteForTest=palette();
-        Func<int,int> demo=n=>blueRed ? BlueRed(n) : Color(paletteForTest,n);
+        bool fade=blueRed && fadeHs;
+        int halfCycle=fade?500:300;
+        Func<int,int> demo=n=>blueRed ? BlueRed(n,fade) : Color(paletteForTest,n);
         var steps=new[]{demo(100),demo(75),demo(50),demo(30),demo(15),0};
         int previous=-1;
         long nextRead=0,nextChange=0,lastWrite=-1;
@@ -186,24 +198,27 @@ internal sealed class Lamp {
                 blink=Low(p);
                 level=p;nextRead=start+(blink?3500:12000);
             }
-            if(test && frame>=28)break;
+            if(test && frame>=(fade?24:28))break;
             int color;
             if(!blink)blinkFrame=0;
             bool dark=test ? frame%2==1 : blink && blinkFrame++%2==1;
             if(test) {
                 color=frame<20 ? steps[frame/4] : Signal(5,0,dark);
             } else {
-                int desired=blueRed ? BlueRed(level) : Color(palette(),level);
+                int desired=blueRed ? BlueRed(level,fade) : Color(palette(),level);
                 // Ignore short-lived battery jitter. Never delay a critical warning.
-                if(baseColor<0 || blink || start>=nextChange && desired!=baseColor){
+                if(baseColor<0 || blink || (fade && baseColor==0xff0000) || start>=nextChange && desired!=baseColor){
                     baseColor=desired;nextChange=start+30000;
                 }
                 color=Signal(level,baseColor,dark);
             }
             if(stop.IsSet)break;
-            if(!test && blink && lastWrite>=0 && start-lastWrite>480 && ++late>=2)
+            if(!test && blink && lastWrite>=0 && start-lastWrite>halfCycle+180 && ++late>=2)
                 throw new IOException("Слишком большие задержки для безопасного мигания.");
-            if(test)Show(color,steps);
+            // On the last phase preserve only the two blink states and the
+            // previously confirmed colour. Show() adds that colour if needed.
+            if(test && frame>=20)Show(color,0xff0000,0);
+            else if(test)Show(color,steps);
             else if(blink)Show(color,0xff0000,0);
             else Show(color);
             lastWrite=blink?start:-1;
@@ -211,7 +226,7 @@ internal sealed class Lamp {
                 publish(level,charging,stage,color,test?"Тест цветов":blink?"Красное мигание":"Цвет по заряду");
             previous=color;
             frame++;
-            int interval=test||blink?300:12000;
+            int interval=test ? (frame<=20?300:halfCycle) : blink?halfCycle:12000;
             stop.Wait((int)Math.Max(0,start+interval-watch.ElapsedMilliseconds));
         }
     }

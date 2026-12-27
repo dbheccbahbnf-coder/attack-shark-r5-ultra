@@ -1,6 +1,6 @@
-# Сборка R5 Ultra PRO 5.7.2
+# Сборка PRO 5.7.3 и мастера 1.14
 
-Скрипт [src/build.ps1](src/build.ps1) компилирует три приложения Windows x64. Для сборки не требуется подключать мышь. Скрипт не запускает приложения, не обращается к устройству и не скачивает зависимости. Прошивка HS2 собирается отдельно и в эти программы не входит.
+Скрипт [src/build.ps1](src/build.ps1) компилирует три приложения Windows x64. Для сборки не требуется подключать мышь. Скрипт не запускает приложения, не обращается к устройству и не скачивает зависимости. Для сборки одной PRO достаточно разделов ниже о Windows и WebView2. Чтобы собрать мастер 1.14, дополнительно подготовьте [HS2 Fade](firmware/README.md) и исходное приложение 840.
 
 ## Что понадобится
 
@@ -8,7 +8,7 @@
 - Распакованный пакет NuGet `Microsoft.Web.WebView2` версии `1.0.4402.50`. Подойдёт папка этой версии в локальном кэше NuGet или отдельная папка с файлом `Microsoft.Web.WebView2.nuspec`, каталогами `lib`, `runtimes` и файлами `LICENSE.txt`, `NOTICE.txt`.
 - Для запуска PRO и счётчика на целевом компьютере нужны .NET Framework 4.8 и Microsoft Edge WebView2 Runtime.
 
-## Сборка без сети
+## Сборка PRO без сети
 
 Откройте PowerShell 7 в корне проекта. Если пакет уже есть в кэше NuGet, выполните одну команду.
 
@@ -36,13 +36,38 @@ pwsh -NoProfile -File .\src\build.ps1 -Nuget ..\deps\webview -Destination .\buil
 
 | Файл | SHA-256 |
 |---|---|
-| `R5 Ultra Pro.exe` | `81C18DA1F77814B7F0B922A7A3D86120F17A1AF00E60B43450C5345B817B1DE8` |
-| `R5 Meter.exe` | `CEBF46A6E191B5F9FC94ADAC25146397CBB3BA96A530BC9CD14EDE9DE45DD83D` |
-| `R5 Backup.exe` | `29466D132ECABE51EA2476121DF27BA9E70B7C1AB18CAF2313326EF472A194E4` |
+| `R5 Ultra Pro.exe` | `5AE61E05E3A1FBFFBB42738F91BBC53AEB55F68237649735B4A2CBE107F853FE` |
+| `R5 Meter.exe` | `243707A1C00C5606196B9D876AFBC1FFEF595B380687EC470BDD050AE1A06B3C` |
+| `R5 Backup.exe` | `51C0AEA33F2E1098D021A4881FEC4561C1C9DA43A3E9FA3F6D44A00361400D46` |
 
 ```powershell
 Get-ChildItem .\build -File -Filter *.exe | Get-FileHash -Algorithm SHA256
 ```
+
+## Сборка мастера Windows 1.14
+
+1. Соберите PRO в `build`. Оставьте библиотеки и папку `Licenses` рядом с EXE.
+2. Выполните [сборку и проверку HS2 Fade](firmware/README.md). Понадобятся два файла из `firmware/dist` — `R5-840-OEM.bin` и `R5-840-HS2-Fade.bin`.
+3. Вернитесь в корень проекта. В PowerShell 7 укажите путь к тому же исходному HEX, который использовали на предыдущем шаге. Для результата выберите отдельный каталог.
+
+```powershell
+$oem = 'D:\R5\original-mouse.hex'
+.\setup\build.ps1 -Pro .\build -Images .\firmware\dist -Destination .\release -Original $oem
+```
+
+Параметр `-Original` включает дополнительную проверку исходного HEX. Если его пропустить, для сборки по-прежнему нужны оба BIN. При стандартных путях и без дополнительной проверки достаточно команды `.\setup\build.ps1`.
+
+[Скрипт мастера](setup/build.ps1) сверяет SHA-256 обоих BIN, вычисляет 319 отличий и запускает локальные тесты `R5CheckTests` и `SetupTests`. Для тестов физическая мышь не нужна. В EXE входят PRO с утилитами, инструкции, демонстрация и таблица изменений `fade.delta`. Полный заводской код и готовый образ HS2 Fade в установщик не входят.
+
+При успешной сборке в `release` появятся `R5-Ultra-PRO-5.7.3-Setup-1.14.exe` и `SHA256SUMS.txt`. Папка `release/build` содержит промежуточные файлы и тестовые программы. Сверить локальный EXE с его контрольной суммой можно так.
+
+```powershell
+$exe = '.\release\R5-Ultra-PRO-5.7.3-Setup-1.14.exe'
+$expected = (Get-Content -LiteralPath .\release\SHA256SUMS.txt -TotalCount 1).Split(' ')[0]
+(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -eq $expected
+```
+
+Ожидаемый результат — `True`. [Как мастер получает исходный HEX при подготовке записи](docs/SETUP.md) · [Исходники мастера](setup/README.md)
 
 ## Ресурсы и условия использования
 

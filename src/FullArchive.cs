@@ -128,7 +128,7 @@ internal static class FullArchive
         var b=File.ReadAllBytes(path);
         bool legacy=b.Take(LegacyPrefix.Length).SequenceEqual(LegacyPrefix);
         var prefix=legacy?LegacyPrefix:Prefix;
-        Check(b.Take(prefix.Length).SequenceEqual(prefix),"Откройте файл .r5backup из R5 Ultra PRO 2.0–5.7.2.");
+        Check(b.Take(prefix.Length).SequenceEqual(prefix),"Откройте файл .r5backup из R5 Ultra PRO 2.0–5.7.3.");
         byte[] raw;
         try{raw=ProtectedData.Unprotect(b.Skip(prefix.Length).ToArray(),prefix,DataProtectionScope.CurrentUser);}
         catch(CryptographicException){throw new InvalidDataException("Копия повреждена или создана в другой учётной записи Windows.");}

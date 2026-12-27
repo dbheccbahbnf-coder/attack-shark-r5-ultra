@@ -14,6 +14,7 @@ internal partial class MainWindow {
         public int slot;
         public int[] colors;
         public bool blueMode;
+        public bool fadeHs;
     }
     void ForgetLamp(){
         checkedResume=true;
@@ -23,7 +24,7 @@ internal partial class MainWindow {
     void RememberLamp(int slot,int[] original,bool blueMode){
         if(!prefs.rememberLamp)return;
         try {
-            var recall=new Recall{slot=slot,colors=original,blueMode=blueMode};
+            var recall=new Recall{slot=slot,colors=original,blueMode=blueMode,fadeHs=blueMode && prefs.fadeHs};
             var tmp=lampResumeFile+".tmp";
             File.WriteAllText(tmp,json.Serialize(recall));
             if(File.Exists(lampResumeFile))File.Replace(tmp,lampResumeFile,null);
@@ -41,6 +42,7 @@ internal partial class MainWindow {
         try{
             var match=json.Deserialize<Recall>(File.ReadAllText(lampResumeFile));
             if(match==null||match.slot!=Int("profile")||match.blueMode!=prefs.blueLamp||
+               match.fadeHs!=(prefs.blueLamp && prefs.fadeHs)||
                match.colors==null||!values.Select(v=>Convert.ToInt32(v)).SequenceEqual(match.colors)){
                 ForgetLamp();PublishLamp("","Профиль или цвета DPI изменились. Включите режим вручную.",true);
                 return;
@@ -67,7 +69,12 @@ internal partial class MainWindow {
         bool running=lampStop!=null;
         bool pending=!running && File.Exists(lampFile);
         int slot=Int("profile");
-        if(pending)try{slot=Lamp.SavedSlot(lampFile);}catch(Exception e){message=e.Message;problem=true;}
+        if(pending)try { slot=Lamp.SavedSlot(lampFile); }
+        catch(Exception) {
+            if(string.IsNullOrWhiteSpace(message))
+                message="Копию цветов DPI прочитать не удалось. Файл сохранён без изменений.";
+            problem=true;
+        }
         Send("lamp",new {running,pending,slot,operation,message,problem,color});
     }
     void StopLightOnExit(object sender,FormClosingEventArgs e){
@@ -100,10 +107,21 @@ internal partial class MainWindow {
         if(!recovery && (seen==null||seen.Length!=6||!(Value("battery") is int))){
             PublishLamp("","Обновите данные о заряде и шести цветах DPI.",true);return;
         }
-        if(recovery && Lamp.SavedSlot(lampFile)!=slot){
-            PublishLamp("","Сначала выберите исходный профиль кнопкой на мыши.",true);return;
+        if(recovery){
+            int saved;
+            try { saved=Lamp.SavedSlot(lampFile); }
+            catch(Exception) {
+                const string warning="Копию цветов DPI прочитать не удалось. Файл сохранён. Проверьте копию в «Памяти» перед восстановлением.";
+                PublishLamp("",warning,true);
+                Alert(warning);
+                return;
+            }
+            if(saved!=slot){
+                PublishLamp("","Сначала выберите исходный профиль кнопкой на мыши.",true);return;
+            }
         }
         bool blueMode=prefs.blueLamp,remembered=false;
+        bool fadeHs=blueMode && prefs.fadeHs;
         checkedResume=true;
         if(recovery)ForgetLamp();
         var stop=lampStop=new ManualResetEventSlim(false);
@@ -140,7 +158,7 @@ internal partial class MainWindow {
                         Action<int,bool,int,int,string> report=(b,c,s,rgb,msg)=>
                           ((IProgress<Tuple<int,bool,int,int,string>>)progress).Report(Tuple.Create(b,c,s,rgb,msg));
                         if(greenTest)lamp.GreenTest(stop,LampConflict,report);
-                        else lamp.Drive(testMode,()=>lampPalette,stop,LampConflict,report,blueMode);
+                        else lamp.Drive(testMode,()=>lampPalette,stop,LampConflict,report,blueMode,fadeHs);
                     }catch(Exception e){error=e.Message;}
                     try{lamp.Restore();}
                     catch(Exception e){error=(error+" "+e.Message+" Проверьте копию цветов DPI.").Trim();}

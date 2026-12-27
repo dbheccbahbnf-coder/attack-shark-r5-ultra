@@ -28,7 +28,7 @@ const I=(k,n=19,cls='')=>`<svg class="${cls}" width="${n}" height="${n}" viewBox
 const off=b=>b?' disabled':'',on=b=>b?' on':'',check=b=>b?' active':'', fmt=v=>v==null?'—':String(v).replace('.',',');
 const native=window.chrome?.webview, post=(op,data=null)=>native?native.postMessage({op,data}):toast("Откройте приложение R5 Ultra Pro.exe",true);
 const pages={home:"Обзор",sensor:"Сенсор",buttons:"Кнопки",receiver:"Приёмник",macros:"Макросы",profiles:"Профили",storage:"Память",calibrate:"Калибровка",lab:"Лаборатория",pulse:"Тест повторов",diag:"Диагностика",battery:"Аккумулятор",settings:"Параметры"};
-let page="home",busy=false,driver=false,dev={},prefs={names:['Основной','Игры','Работа'],apps:[[],[],[]],auto:false,eco:false,alerts:true,lowBlink:true,lowBlinkAt:5,closeTray:false,overlay:false,corner:'tr',fallback:1};
+let page="home",busy=false,driver=false,dev={},prefs={names:['Основной','Игры','Работа'],apps:[[],[],[]],auto:false,eco:false,alerts:true,lowBlink:true,lowBlinkAt:5,fadeHs:false,closeTray:false,overlay:false,corner:'tr',fallback:1};
 let historyData={points:[]},drawer={},slot=null,editButton='back',stagePos=0,pickedProfile=0,afterEco=null,test={},graph=[],lastSeen=0,confirmFn=null,timer;
 const connected=()=>!!dev.connected&&[1,2,3].includes(dev.profile),num=()=>dev.profile||1,activeName=()=>connected()?esc(prefs.names[num()-1]):'Нет связи',rateList=()=>dev.wired?[125,250,500,1000]:[125,250,500,1000,2000,4000,8000],disabled=()=>busy||!connected()||driver,rawDpi=()=>dev.dpi?.[dev.stage-1],charge=()=>dev.charging?'Зарядка':dev.wired?'USB':dev.battery!=null?'От батареи':'Нет данных';
 const goBtn=(k,text,icon='next',c='link')=>`<button class="${c}" data-page="${k}">${text} ${I(icon,16)}</button>`;
@@ -55,8 +55,8 @@ function chromeUI(){
  document.documentElement.dataset.working=busy||'';
  $('#status').innerHTML=`<i class="dot ${connected()?'live':''}"></i>${connected()?'Подключено':busy?'Проверка…':'Нет связи'}`;
  if(!$('#navigation .nav')||$('#navigation .nav.on')?.dataset.page!==(page==='settings'?undefined:page))$('#navigation').innerHTML=`<div class="group">УСТРОЙСТВО</div>${['home','sensor','buttons','receiver','macros','profiles','storage'].map(nav).join('')}<div class="group second">ИНСТРУМЕНТЫ</div>${nav('calibrate')}${nav('lab')}${nav('pulse')}${nav('diag')}${nav('battery')}`;
- $('#asideFoot').innerHTML=`<div class="foot-info"><img src="mouse.png" draggable="false"><i class="chargeDot51" aria-hidden="true"></i><div><b>R5 ULTRA</b><small>${connected()?(dev.wired?'USB':'2,4 ГГц')+'　·　'+`<span id="footCharge54">${fmt(liveCharge51())}${liveCharge51()!=null?'%':''}</span>`:'Не подключена'}</small></div></div>${nav('settings')}<div class="foot-version">ULTRA PRO　 /　 5.7.2</div>`;
- $('#windowTools').innerHTML=`<button class="tool" data-a="refresh" title="Считать настройки мыши" aria-label="Обновить"${off(busy||test.active||lamp55.running)}>${I('refresh',17,busy?'spin':'')}</button><span class="sep"></span>${tool('min','Свернуть')}${tool('max','Развернуть')}${tool('close','Закрыть')}`;
+ $('#asideFoot').innerHTML=`<div class="foot-info"><img src="mouse.png" draggable="false"><i class="chargeDot51" aria-hidden="true"></i><div><b>R5 ULTRA</b><small>${connected()?(dev.wired?'USB':'2,4 ГГц')+'　·　'+`<span id="footCharge54">${fmt(liveCharge51())}${liveCharge51()!=null?'%':''}</span>`:'Не подключена'}</small></div></div>${nav('settings')}<div class="foot-version">ULTRA PRO　 /　 5.7.3</div>`;
+ $('#windowTools').innerHTML=`<button class="tool" data-a="refresh" title="Считать настройки мыши" aria-label="Обновить"${off(busy||test.active||lamp55.running||hs573)}>${I('refresh',17,busy?'spin':'')}</button><span class="sep"></span>${tool('min','Свернуть')}${tool('max','Развернуть')}${tool('close','Закрыть')}`;
 }
 function render(reset=false){
  const preserveSlider=page==='battery'&&!reset&&document.activeElement?.matches('#chargeDemo51,.paletteEditor53 :focus[id]')?document.activeElement.id:'';
@@ -73,6 +73,7 @@ function render(reset=false){
  renderGlow51();
 }
 function navigate(k){
+ if(hs573)return;
  if(!['home','battery','settings','profiles'].includes(k)&&lamp55.pending){navigate('battery');return toast('Верните исходные цвета DPI перед настройкой мыши.',true)}
  if(page==='receiver'&&k!==page&&rxWaiting)return toast('Дождитесь сверки индикатора.',true);
  if(page==='receiver'&&k!==page&&rxLights)return ask('Выйти без сохранения индикатора?','<p>Настройки индикатора останутся прежними.</p>','Выйти без сохранения',()=>{rxLights=null;navigate(k)});
@@ -114,7 +115,7 @@ function home(){
  <div class="productHalo" aria-hidden="true"></div>
  <div class="set51" aria-hidden="true"><div class="floatMouse51">${mouse51('mouseart',liveCharge51()!=null)}</div>
  <div class="dockStation51 ${can&&!d.wired?'':'passive'}">${dongle51('home',can&&!d.wired,d.receiverLed===true)}<small>8K &nbsp;/&nbsp; RX</small></div></div></div>
- <div class="heroText"><div class="eyebrow">ATTACK SHARK<span class="heroBattery54">${I('battery',16)}${liveCharge51()==null?'—':liveCharge51()+'%'}</span></div><h2>R5 ULTRA <span class="pro">PRO 5.7.2</span></h2>
+ <div class="heroText"><div class="eyebrow">ATTACK SHARK<span class="heroBattery54">${I('battery',16)}${liveCharge51()==null?'—':liveCharge51()+'%'}</span></div><h2>R5 ULTRA <span class="pro">PRO 5.7.3</span></h2>
  <div class="row heroSpecs"><span class="row">${I('chip',17)}PAW3950MAX</span><span class="row">${I(can&&!d.wired?'wifi':'usb',17)}${dataLink}</span>${can&&fnReady()?'<span class="row">'+I('profiles',17)+'2 слоя</span>':''}</div>
  <div class="row heroButtons">${goBtn('sensor','Настроить сенсор','up','primary')}${btn('openButtons','Кнопки','buttons','outline')}${goBtn('receiver','Приёмник','receiver','link')}</div></div></section>
  <div class="thirds">${metric('sensor','Чувствительность','sensor',rawDpi(),'DPI',d.stage?`Уровень ${d.stage} из ${levels.length}`:'Нет данных',100*d.stage/levels.length)}
@@ -133,7 +134,7 @@ function settings(){
  ${setting('Низкий заряд','Уведомления при 20% и 10%.',sw('pref:alerts',prefs.alerts,'Уведомления'))}
  ${setting('Завершить работу','Автопрофили и оверлей остановятся.',btn('quit','Выход','','outline'))}</section></div>
  <section class="panel">${heading('info','Об устройстве')}
- ${setting('ATTACK SHARK R5 ULTRA PRO','Версия 5.7.2 для Windows x64. Независимое приложение без обновления прошивки.','')}
+ ${setting('ATTACK SHARK R5 ULTRA PRO','Версия 5.7.3 для Windows x64. Независимое приложение без обновления прошивки.','')}
  ${setting('Подключение',connected()?(dev.wired?'USB-C · 373E:0046':'Приёмник 2,4 ГГц · 373E:0047'):esc(dev.error||'Подключите мышь.'),btn('refresh','Обновить','refresh','outline',busy))}
  ${setting('Прошивка мыши',esc(dev.mouseFw||'Нет данных'),goBtn('lab','Лаборатория'))}
  ${setting('Прошивка приёмника',esc(dev.receiverFw||(dev.wired?'Подключитесь через приёмник.':'Нет данных')),goBtn('receiver','Приёмник'))}

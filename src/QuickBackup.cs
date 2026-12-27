@@ -8,8 +8,8 @@ using System.Threading.Tasks;
 using System.Reflection;
 using System.Collections.Generic;
 [assembly:AssemblyTitle("R5 Ultra PRO · Резервная копия")]
-[assembly:AssemblyVersion("5.7.2.0")]
-[assembly:AssemblyFileVersion("5.7.2.0")]
+[assembly:AssemblyVersion("5.7.3.0")]
+[assembly:AssemblyFileVersion("5.7.3.0")]
 // Independent reader. Never activates the PRO configuration window, preferences, rules or tray.
 internal sealed class QuickBackup:Form
 {
@@ -40,7 +40,7 @@ internal sealed class QuickBackup:Form
         FullArchive.Save(dest,doc);
         return "3 профиля · 2 слоя · 48 назначений · макросов "+doc.macros.Length;
     }
-    static string DefaultFile()=>Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"R5-Ultra-5.7.2-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".r5backup");
+    static string DefaultFile()=>Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"R5-Ultra-5.7.3-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".r5backup");
     [STAThread] static int Main(string[] args)
     {
         using(var mutex=new Mutex(true,"Local\\R5UltraPro.QuickBackup.2",out bool first)){
@@ -63,7 +63,7 @@ internal sealed class QuickBackup:Form
         }
     }
     QuickBackup(){
-        Text="R5 ULTRA PRO 5.7.2   /   Резервная копия";
+        Text="R5 ULTRA PRO 5.7.3   /   Резервная копия";
         BackColor=Color.FromArgb(20,23,26);ForeColor=Color.White;
         Font=new Font("Segoe UI",10f);
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);

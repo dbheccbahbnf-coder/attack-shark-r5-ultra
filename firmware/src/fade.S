@@ -64,40 +64,36 @@
 
     .org 0x35030-0x34fc8,0
 .Lcharge:
-    /* Compute exactly the red-blue curve used by PRO 5.7.2. */
+    /* HS2 Fade. Steady battery indication, p = 6..100.
+     * Total LED PWM is 77..255. Red is a fraction of the discharge
+     * down to 15%, then takes the entire remaining PWM allocation.
+     * Everything outside this block stays identical to HS2. */
     ldr r0, .LlowFlag
     ldrb r0, [r0,#-22]
-    movs r2, #255
-    movs r1, #0
-    cmp r0, #100
-    bhi .Ldark
-    cmp r0, #95
-    bhs .Lemit
-    cmp r0, #50
-    blo .Llower
-    rsb.w r0,r0,#95
-    lsls r0,r0,#7
-    adds r0,#22
-    movs r1,#45
-    udiv r1,r0,r1
-    b .Lemit
-.Llower:
-    movs r1,#255
     movs r2,#0
-    subs r0,#15
-    bls .Lemit
-    /* x = p - 15; round(127*x/35), round(255*x/35). */
-    rsb.w r1,r0,r0,lsl #7
-    adds r1,#17
-    rsb.w r2,r0,r0,lsl #8
-    adds r2,#17
-    movs r0,#35
+    movs r1,#0
+    cmp r0,#100
+    bhi .Lemit
+    subs r0,#6
+    blo .Lemit
+    movs r2,#178
+    muls r2,r0,r2
+    adds r2,#47
+    movs r1,#94
+    udiv r2,r2,r1
+    adds r2,#77
+    rsb.w r0,r0,#94
+    muls r1,r0,r1
+    adds r1,#42
+    movs r0,#85
     udiv r1,r1,r0
-    udiv r2,r2,r0
-    rsb.w r1,r1,#255
+    cmp r1,r2
+    it hi
+    movhi r1,r2
+    subs r2,r2,r1
     b .Lemit
-.Ldark:
-    movs r2,#0
+
+    .org 0x3507c-0x34fc8,0
 .Lemit:
     movs r0,#0
     strb r1,[r3]

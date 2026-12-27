@@ -15,8 +15,8 @@ using Microsoft.Web.WebView2.WinForms;
 using Map = System.Collections.Generic.Dictionary<string,object>;
 [assembly:AssemblyTitle("ATTACK SHARK R5 ULTRA PRO")]
 [assembly:AssemblyProduct("R5 Ultra Pro · Независимое приложение")]
-[assembly:AssemblyVersion("5.7.2.0")]
-[assembly:AssemblyFileVersion("5.7.2.0")]
+[assembly:AssemblyVersion("5.7.3.0")]
+[assembly:AssemblyFileVersion("5.7.3.0")]
 
 public sealed class Preferences {
  public string[] names = {"Основной","Игры","Работа"};
@@ -28,6 +28,7 @@ public sealed class Preferences {
  public int lowBlinkAt=5;
  public ChargePalette chargePalette=new ChargePalette{warm=true};
  public bool blueLamp=true,rememberLamp=true;
+ public bool fadeHs=false;
  public bool Valid() {
     if(lowBlinkAt<1||lowBlinkAt>15)return false;
     if(chargePalette==null||!chargePalette.Valid())return false;
@@ -53,7 +54,7 @@ internal partial class MainWindow:Form {
  [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
  [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd,int attr,ref int value,int size);
  static uint reopen=RegisterWindowMessage("ASR5PRO.SHOW.V1.3753");
- const string product="ATTACK SHARK R5 ULTRA PRO 5.7.2";
+ const string product="ATTACK SHARK R5 ULTRA PRO 5.7.3";
  static string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"R5UltraPro");
  static string prefsPath=>Path.Combine(dir,"settings.json");
  readonly JavaScriptSerializer json=new JavaScriptSerializer {MaxJsonLength=180000,RecursionLimit=15};
@@ -94,20 +95,20 @@ internal partial class MainWindow:Form {
 #else
    const string instance="Local\\R5UltraPro.Instance.V1";
 #endif
-   // Keep the cross-version guard. Distinguish an old app with unsaved edits from an active 5.7.2 window.
+   // Keep the cross-version guard. Distinguish an old app with unsaved edits from an active 5.7.3 window.
    while(true){
      using(var guard=new System.Threading.Mutex(false,instance,out bool first)){
        if(first){
-         using(var version=new System.Threading.Mutex(false,instance+".5.7.2")){
+         using(var version=new System.Threading.Mutex(false,instance+".5.7.3")){
            try {Directory.CreateDirectory(dir); Application.Run(new MainWindow());}
            catch(Exception e){MessageBox.Show(e.Message,product,MessageBoxButtons.OK,MessageBoxIcon.Error);}
          }
          return;
        }
        PostMessage(new IntPtr(0xffff),(int)reopen,IntPtr.Zero,IntPtr.Zero);
-       if(System.Threading.Mutex.TryOpenExisting(instance+".5.7.2",out var running)){running.Dispose();return;}
+       if(System.Threading.Mutex.TryOpenExisting(instance+".5.7.3",out var running)){running.Dispose();return;}
      }
-     if(MessageBox.Show("Уже открыта другая версия R5 Ultra Pro. Проверьте несохранённые правки и закройте её через «Параметры» → «Выход». Затем нажмите «Повторить», чтобы открыть 5.7.2.",
+     if(MessageBox.Show("Уже открыта другая версия R5 Ultra Pro. Проверьте несохранённые правки и закройте её через «Параметры» → «Выход». Затем нажмите «Повторить», чтобы открыть 5.7.3.",
         product,MessageBoxButtons.RetryCancel,MessageBoxIcon.Information)!=DialogResult.Retry)return;
    }
  }
@@ -137,6 +138,7 @@ internal partial class MainWindow:Form {
    fast.Tick+=(s,e)=>{if(ready&&testing)Send("diag",json.DeserializeObject(diag.Snapshot()));};
    Shown+=async (s,e)=>await Init();
    FormClosing+=ClosingApp;
+   FormClosing+=ClosePreview;
    FormClosing+=StopLightOnExit;
    FormClosed+=(s,e)=>{ready=false;heartbeat.Stop();fast.Stop();diag.Dispose();pulseClock.Stop();pulseClock.Dispose();pulse.Dispose();companion?.Dispose();};
    Resize+=(s,e)=>{if(WindowState==FormWindowState.Minimized)StopTest();};
@@ -221,7 +223,7 @@ internal partial class MainWindow:Form {
  void PublishPrefs(){Send("prefs",prefs);PublishTray();}
  void PublishTray(){
    if(companion==null)return;
-   try{companion.Update(json.Serialize(new{connected=Connected,wired=Bool("wired"),profile=Value("profile"),battery=Value("battery"),charging=Value("charging"),hz=Value("hz"),dpi=Dpi(),prefs.overlay,prefs.corner,prefs.alerts,prefs.chargePalette,prefs.lowBlink,prefs.lowBlinkAt,prefs.motion,prefs.blueLamp,ledColor=confirmedLed57}));}
+   try{companion.Update(json.Serialize(new{connected=Connected,wired=Bool("wired"),profile=Value("profile"),battery=Value("battery"),charging=Value("charging"),hz=Value("hz"),dpi=Dpi(),prefs.overlay,prefs.corner,prefs.alerts,prefs.chargePalette,prefs.lowBlink,prefs.lowBlinkAt,prefs.motion,prefs.blueLamp,prefs.fadeHs,ledColor=confirmedLed57}));}
    catch{Alert("Не удалось обновить состояние в трее.");}
  }
  void History(){Send("history",json.DeserializeObject(companion.History()));}
@@ -232,7 +234,7 @@ internal partial class MainWindow:Form {
     return driver;
  }
  void Tick(){
-   if(lampStop!=null||busy||testing||pulse.Active||nativeBusy||quitting||recordingMacro)return;
+   if(hsStop!=null||lampStop!=null||busy||testing||pulse.Active||nativeBusy||quitting||recordingMacro)return;
    if(pendingPlan!=null){if(DateTime.UtcNow<expires)return;ClearPlan();}
    if(DateTime.UtcNow>=refreshAt){CheckDriver();Hardware(null,false);return;}
    if(!File.Exists(lampFile)&&prefs.auto&&Connected&&!driver&&!editing&&!editingLight){
@@ -292,6 +294,12 @@ internal partial class MainWindow:Form {
 #endif
        return;
     }
+   if(ready && op=="hsPreviewStop"){hsStop?.Set();return;}
+   if(ready && op=="hsPreview"){StartPreview(data as Map);return;}
+   if(hsStop!=null){
+      if(op=="quit"||op=="close"){hsStop.Set();SendPreview("restore",-1,-1,"Сначала завершу проверку цвета. После возврата DPI окно можно закрыть.");return;}
+      if(!new[]{"drag","min","max","resize","history","editing","editingLight"}.Contains(op))return;
+   }
    if(!ready||nativeBusy&&op!="editing"&&op!="editingLight")return;
    if(op=="lampStop"){ForgetLamp();lampStop?.Set();return;}
    if(op=="lampOn"||op=="lampTest"||op=="lampGreen"||op=="lampRestore"){StartLamp(op);return;}
@@ -343,6 +351,9 @@ internal partial class MainWindow:Form {
         break;
       case "paletteExport":ExportPalette(data);break;
       case "prefs":
+       if(data is Map fadeOptions && fadeOptions.TryGetValue("fadeHs",out var fade) && !(fade is bool)){
+         Alert("Проверьте выбор палитры HS2.");PublishPrefs();break;
+       }
        if(data is Map bp && (
            (bp.TryGetValue("blueLamp",out var blue) && !(blue is bool)) ||
            (bp.TryGetValue("rememberLamp",out var restart) && !(restart is bool)) ||
@@ -355,7 +366,7 @@ internal partial class MainWindow:Form {
        }
        var p=json.Deserialize<Preferences>(json.Serialize(data));
        if(!p.Valid()){Alert("Проверьте имена профилей и приложений. Имена EXE не должны повторяться.");PublishPrefs();break;}
-       if(lampStop!=null && (p.blueLamp!=prefs.blueLamp || p.rememberLamp!=prefs.rememberLamp)){
+       if(lampStop!=null && (p.blueLamp!=prefs.blueLamp || p.fadeHs!=prefs.fadeHs || p.rememberLamp!=prefs.rememberLamp)){
          Alert("Сначала выключите режим светодиода.");PublishPrefs();break;
        }
        var priorPrefs=prefs;
@@ -367,7 +378,7 @@ internal partial class MainWindow:Form {
           Send("notice","Настройки индикации сохранены на этом ПК. Мышь не изменена.");
        else if(json.Serialize(priorPrefs.chargePalette)!=json.Serialize(prefs.chargePalette))
           Send("notice","Палитра сохранена на этом ПК. Настройки мыши не менялись.");
-       if(!prefs.rememberLamp || prefs.blueLamp!=priorPrefs.blueLamp)ForgetLamp();
+       if(!prefs.rememberLamp || prefs.blueLamp!=priorPrefs.blueLamp || prefs.fadeHs!=priorPrefs.fadeHs)ForgetLamp();
        lampPalette=prefs.chargePalette;rules.Reset();PublishPrefs();break;
       case "history":History();break;
       case "start":

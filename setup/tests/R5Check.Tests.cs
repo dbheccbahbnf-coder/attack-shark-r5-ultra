@@ -25,6 +25,145 @@ static class R5CheckTests
     }
     static R5Check.Caps Cap(ushort page, ushort usage, ushort length = 65) =>
         new R5Check.Caps { Page = page, Usage = usage, FeatureBytes = length };
+
+    // Each open gets an independent lifetime, even if Windows reuses the
+    // same interface path and both simulated devices have identical settings.
+    sealed class Attachment : MouseHardware.ILink
+    {
+        readonly BankMock bank;
+        public bool Disconnected, Closed;
+        public Attachment(BankMock bank) { this.bank = bank; }
+        public bool Wired => bank.Wired;
+        public byte[] Exchange(byte[] q)
+        {
+            if (Closed) throw new Exception("Read after disposal.");
+            if (Disconnected) throw new IOException("USB disconnected");
+            return bank.Exchange(q);
+        }
+        public void Dispose() => Closed = true;
+    }
+
+    static void SessionChecks(string folder)
+    {
+        var bank = new BankMock { Wired = true };
+        var opened = new List<Attachment>();
+        string path = "usbA";
+        bool conflict = false;
+        int entered = 0;
+        Attachment anchor = null;
+        Action afterOpen = null;
+        Func<MouseHardware.ILink> open = () => {
+            var link = new Attachment(bank);
+            opened.Add(link);
+            afterOpen?.Invoke();
+            return link;
+        };
+        var device = new R5Check.Connection(() => path, open, () => {
+            if (conflict) throw new InvalidOperationException("DriverCore");
+        });
+        var file = Path.Combine(folder, "session.r5backup");
+        var other = Path.Combine(folder, "duplicate.r5backup");
+        string expected = null;
+        Action enter = () => entered++;
+        Action start = () => {
+            Check(opened.All(h => h.Closed), "prior session released");
+            expected = device.OpenSession();
+            anchor = opened.Last();
+            Check(!anchor.Closed && expected == path, "open session anchor");
+        };
+        Action prepare = () => {
+            start();
+            device.Backup(file, expected);
+            Check(!anchor.Closed && opened.Count(h => !h.Closed) == 1, "only anchor stays open");
+        };
+        Action blocked = () => {
+            Check(entered == 0 && opened.All(h => h.Closed), "refusal must release links and skip boot entry");
+            if (File.Exists(file)) File.Delete(file);
+        };
+        Action run = () => device.EnterBoot(file, expected, enter);
+        try
+        {
+            Reject(() => device.Backup(file, path), "проверка USB");
+            Reject(run, "копии");
+            start();
+            Reject(run, "копии");
+            blocked();
+            start();
+            anchor.Disconnected = true;
+            Reject(() => device.Backup(file, expected), "Исходное USB");
+            Check(!File.Exists(file), "no backup of swapped device");
+            blocked();
+            prepare();
+            path = "usbB";
+            Reject(run, "изменилось");
+            blocked();
+            prepare();
+            anchor.Disconnected = true;
+            Reject(run, "Исходное USB");
+            blocked();
+            prepare();
+            // Unplug during the final double read. New links still reply.
+            afterOpen = () => anchor.Disconnected = true;
+            Reject(run, "Исходное USB");
+            afterOpen = null;
+            blocked();
+            prepare();
+            conflict = true;
+            Reject(run, "DriverCore");
+            conflict = false;
+            blocked();
+            prepare();
+            File.Copy(file, other);
+            Reject(() => device.EnterBoot(other, expected, enter), "копии");
+            File.Delete(other);
+            blocked();
+            prepare();
+            bank.Profile = 2;
+            Reject(run, "активный профиль");
+            bank.Profile = 1;
+            blocked();
+            prepare();
+            bank.Slots[3][3]++;
+            Reject(run, "макросов 3");
+            bank.Slots[3][3]--;
+            blocked();
+            prepare();
+            bank.MouseVersion[2] = 11;
+            Reject(run, "00.00.11.00");
+            bank.MouseVersion[2] = 12;
+            blocked();
+            prepare();
+            device.CloseSession();
+            Reject(run, "копии");
+            blocked();
+            prepare();
+            Reject(() => device.EnterBoot(file, expected, () => { throw new InvalidOperationException("entry failure"); }), "entry failure");
+            Reject(run, "копии");
+            blocked();
+            prepare();
+            bool writeBlocked = false;
+            try { using (File.Open(file, FileMode.Open, FileAccess.Write, FileShare.ReadWrite)) { } }
+            catch (IOException) { writeBlocked = true; }
+            Check(writeBlocked, "backup locked against replacement");
+            int before = bank.LinkReads;
+            device.EnterBoot(file, expected.ToUpperInvariant(), () => {
+                Check(!anchor.Closed && bank.LinkReads - before == 96, "double read on final check");
+                enter();
+            });
+            Check(entered == 1 && opened.All(h => h.Closed), "one entry, all links released");
+            Reject(run, "копии");
+            Check(entered == 1, "no reuse of the completed session");
+            using (File.Open(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+            Check(device.Compare(file).Contains("совпали"), "independent post-reboot comparison");
+        }
+        finally
+        {
+            device.CloseSession();
+            if (File.Exists(file)) File.Delete(file);
+            if (File.Exists(other)) File.Delete(other);
+        }
+    }
+
     static void DeviceChecks()
     {
         const string prefix = @"\\?\hid#vid_373e&pid_";
@@ -75,6 +214,7 @@ static class R5CheckTests
         string radioFile = Path.Combine(testDir,"radio.r5backup");
         try
         {
+            SessionChecks(testDir);
             Check(usb.Inspect().Contains("00.00.12.00"),"identification");
             Check(usb.CheckReady()==1,"active profile");
             var blocked = new R5Check.Connection(()=>path,()=>bank,()=>{throw new InvalidOperationException("DriverCore");});

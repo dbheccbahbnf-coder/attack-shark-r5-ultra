@@ -59,7 +59,7 @@ def state(u):
 
 def run_tests(stock, new):
     a, b = machine(stock), machine(new)
-    for p, color in ((95, "0000ff"), (50, "8000ff"), (15, RED), (6, RED)):
+    for p, color in ((100, '0000ff'), (95, '0600f0'), (76, '1b00b7'), (50, '370069'), (15, '5e0000'), (6, '4d0000')):
         scene(b, percent=p)
         assert tick(b) == color
         for fn, count in [(1, 2), (0, 1)]:
@@ -67,7 +67,7 @@ def run_tests(stock, new):
             actual = slices(tick(b) for _ in range(650))
             assert actual == ([(DARK, 128), (VIOLET, 128)] * count +
                               [(DARK, 128), (color, 650 - 128 * (count * 2 + 1))])
-    print("PASS Fn pulse duration and count at 95%, 50%, 15% and 6%")
+    print("PASS Fn pulse duration and count at 100%, 95%, 76%, 50%, 15% and 6%")
 
     for phase in range(40):
         scene(b, percent=97)
@@ -87,7 +87,7 @@ def run_tests(stock, new):
     scene(b, percent=5, fn=1)
     assert slices(tick(b) for _ in range(2000)) == [(RED, 500), (DARK, 500)] * 2
     wr(b, 0x3AEF, 6)
-    assert tick(b) == RED and state(b) == (1, 0)
+    assert tick(b) == "4d0000" and state(b) == (1, 0)
     wr(b, 0x3AD0, 0)
     assert tick(b) == DARK
     wr(b, 0x3AEF, 5)
@@ -112,11 +112,11 @@ def run_tests(stock, new):
         tick(b)
     wr(b, 0x3205, 0)
     assert slices(tick(b) for _ in range(700)) == (
-        [(DARK, 128), (VIOLET, 128)] * 2 + [(DARK, 128), ("0000ff", 60)])
+        [(DARK, 128), (VIOLET, 128)] * 2 + [(DARK, 128), ("0300f6", 60)])
     scene(b, percent=50, dpi=1)
     for _ in range(20):
         tick(b)
     wr(b, 0x3AD0, 1)
     assert slices(tick(b) for _ in range(3200)) == [
-        ("784512", 2979), (DARK, 1), ("8000ff", 220)]
+        ("784512", 2979), (DARK, 1), ("370069", 220)]
     print("PASS OEM display priorities, virtual USB removal and Fn during DPI")

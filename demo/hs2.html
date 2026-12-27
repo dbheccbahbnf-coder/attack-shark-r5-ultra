@@ -1,26 +1,275 @@
-<!doctype html><html lang="ru"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:,"><title>R5 Ultra · Световые сигналы HS2</title>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>R5 Ultra · Подсветка HS2 Fade и HS2 · PRO 5.7.3</title>
 <style>
-*{box-sizing:border-box}body{margin:0;color:#f5f8ff;background:#0d1016;font:16px/1.5 "Segoe UI",sans-serif}main{max-width:970px;margin:6vh auto;padding:24px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-header{border-bottom:1px solid #343946;padding-bottom:18px}strong,code{font-weight:700;letter-spacing:.08em}code,small,p{color:#afbbd2}h1{font-size:clamp(28px,4vw,48px);letter-spacing:-.04em;margin:28px 0 8px}h2{font-size:19px;margin:0}p{margin:6px 0 18px}section{display:grid;grid-template-columns:34% 1fr;border:1px solid #343c4a;border-radius:20px;overflow:hidden;background:#171c25;margin:26px 0 20px}
-aside{background:radial-gradient(ellipse,color-mix(in srgb,var(--color) 19%,#131720),#10141c);display:grid;place-items:center;min-height:290px}svg{width:205px;max-width:100%;height:auto}.beam{fill:var(--lamp);filter:drop-shadow(0 0 9px var(--lamp))}article{padding:30px}b{font-size:46px;line-height:1.2;font-variant-numeric:tabular-nums}input{appearance:none;display:block;width:100%;margin:24px 0;background:linear-gradient(90deg,red 15%,#8000ff 50%,blue 95%);height:9px;border-radius:20px}input::-webkit-slider-thumb{appearance:none;border:3px solid white;box-shadow:0 2px 6px #000b;border-radius:50%;background:var(--color);width:23px;height:23px;cursor:grab}button{background:#242c3a;color:white;font:inherit;font-weight:600;cursor:pointer;border:1px solid #394457;border-radius:9px;padding:8px 14px}button:hover,button:focus-visible{border-color:white}.main{background:#bffc51;color:#11171f;border:none;padding:11px 20px}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}.actions button{font-size:14px}hr{border:none;border-top:1px solid #363e50;margin:24px 0}#state{min-height:3em;font-size:15px;margin-bottom:0}.tag{color:#c3fd62;background:#222d20;border-radius:5px;font:700 13px/1.3 "Segoe UI";letter-spacing:.02em;padding:6px 10px}.tracks{display:grid;grid-template-columns:minmax(108px,22%) 1fr;gap:12px;align-items:center}#traces{padding:18px 0}.track{display:flex;gap:1px}.track span{height:15px;background:#282f40;flex:1;border-radius:2px}.track .yes{background:#ed55ff}small{font-size:14px}footer{margin-top:24px;border-top:1px solid #343946;padding-top:16px} @media(max-width:660px){main{margin:0;padding:16px}section{grid-template-columns:1fr}aside{min-height:164px}svg{height:150px}article{padding:20px}.tracks{font-size:13px}}@media(prefers-reduced-motion:reduce){.beam{filter:none}}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--muted:#aab8cf;--line:#313c51;--green:#cfff6c;--color:#370069;--lamp:#370069;--power:63%;--track:#56668b}
+body{margin:0;background:radial-gradient(ellipse at 25% 0,#131c34,transparent 58%),#0c1018;color:#f5f8ff;font:16px/1.48 "Segoe UI",system-ui,sans-serif}
+main{width:min(100%,1080px);margin:auto;padding:28px 36px}
+header,.row,.modes,.label,.brand,.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:18px}
+.brand{font-weight:850;font-style:italic;letter-spacing:-.03em;font-size:21px;gap:10px}
+.mark{display:inline-block;width:25px;height:20px;transform:skew(-28deg);background:repeating-linear-gradient(90deg,#7e9eff 0 6px,transparent 6px 9px)}
+.version,.tag,.cap{font:650 12px/1.5 "Segoe UI",system-ui,sans-serif;letter-spacing:.07em}
+.version{color:var(--green);border:1px solid;padding:2px 6px;border-radius:6px}
+.tag{color:#c3d2ee;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
+.tag:before{content:"";width:7px;height:7px;border-radius:100%;background:#a9bcff;box-shadow:0 0 10px #96afff}
+h1,h2,p{margin:0}
+h1{font-size:clamp(28px,4vw,43px);line-height:1.13;letter-spacing:-.045em;font-weight:750;margin:24px 0 9px}
+h2{font-size:20px;letter-spacing:-.025em}
+p,small,footer,code{color:var(--muted)}
+small,footer{font-size:14px}
+section{background:#161c28;border:1px solid var(--line);border-radius:19px;margin:22px 0 16px}
+.panel{display:grid;grid-template-columns:37% minmax(0,1fr);overflow:hidden}
+article{padding:26px 30px}
+button,input{font:inherit;color:inherit;cursor:pointer}
+button{border:1px solid #39475f;border-radius:9px;background:#232c3d;padding:9px 14px;font-weight:650;font-size:14px;min-height:39px}
+button:hover{border-color:#adbeed}
+button:focus-visible,input:focus-visible{outline:3px solid #c6dbff;outline-offset:4px}
+#mouse{display:grid;place-items:center;position:relative;overflow:hidden;border:0;border-radius:0;padding:24px;background:radial-gradient(ellipse closest-side,var(--lamp),transparent 135%),#101524;isolation:isolate;width:100%;height:100%;min-height:320px}
+#mouse:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse,#0e132047,#0d1321c2),radial-gradient(#a7bdd134 1px,transparent 1.4px);background-size:auto,16px 16px}
+#mouse:focus-visible{outline-offset:-5px}
+#mouse svg{max-width:92%;width:205px;height:290px;transform:rotate(12deg);filter:drop-shadow(6px 14px 12px #0206179c)}
+#mouse:hover svg{transform:rotate(10deg)}
+.beam{fill:var(--lamp);filter:drop-shadow(0 0 7px var(--lamp)) drop-shadow(0 0 12px var(--lamp))}
+#mouse .annotation{position:absolute;bottom:15px;font-size:12px;letter-spacing:.03em;color:#d4def2;background:#101521c7;border-radius:16px;padding:4px 11px}
+.modes{display:inline-flex;gap:3px;padding:3px;background:#0d1420;border:1px solid #35435e;border-radius:10px}
+.modes button{min-height:34px;background:transparent;color:var(--muted);border:1px solid transparent;padding:5px 15px;border-radius:7px}
+.modes button[aria-pressed=true]{background:#263b61;color:white;border-color:#94b6ff}
+.modes button:hover{color:white}
+.cap{color:#aec2ee;text-transform:uppercase}
+.measure{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(112px,44%);align-items:center;gap:12px}
+#soc{font-size:clamp(46px,6.4vw,68px);font-weight:760;letter-spacing:-.06em;line-height:1.1;font-variant-numeric:tabular-nums}
+.tone{display:flex;align-items:center;gap:10px;margin-top:3px}
+#swatch{flex:none;width:17px;height:17px;border-radius:50%;border:1px solid #acb7d5;background:var(--color);box-shadow:0 0 12px var(--color)}
+code{font:600 14px Consolas,monospace;letter-spacing:.06em}
+.label{font-size:14px;color:#c7d4ee;gap:3px 8px}
+.label b{color:#fff;font-size:17px;font-variant-numeric:tabular-nums}
+.meter{height:7px;background:#303e56;border-radius:10px;margin:9px 0 6px;overflow:hidden}
+.meter i{display:block;width:var(--power);height:100%;border-radius:inherit;background:linear-gradient(90deg,#7998eb,#c4d6ff)}
+#phase{font-size:13px;color:var(--muted)}
+input{appearance:none;display:block;width:100%;height:34px;margin:16px 0 8px;border-radius:7px;background:var(--track) no-repeat center/100% 10px}
+input::-webkit-slider-thumb{appearance:none;border:3px solid white;box-shadow:0 2px 9px #000b;border-radius:50%;background:var(--color);width:23px;height:23px;cursor:grab}
+input::-moz-range-thumb{border:3px solid white;box-shadow:0 2px 9px #000b;border-radius:50%;background:var(--color);width:18px;height:18px;cursor:grab}
+.stops{display:grid;grid-template-columns:1.3fr repeat(4,1fr);gap:7px}
+.stops button{padding:7px 3px;white-space:nowrap;min-width:0}
+.stops button[aria-pressed=true]{border-color:#bed4ff;background:#293b61}
+[data-p="5"]{color:#ff9797}
+.controls{margin-top:18px;justify-content:flex-start;gap:12px}
+#run{color:#121e0a;background:var(--green);border-color:transparent;min-width:166px}
+#run:hover{background:#e2ff9e}
+#note{font-size:13px;flex:1 1 175px}
+.fn{padding:20px 26px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;gap:25px}
+#mode{font-size:12px;color:#c4d8ff;border:1px solid #43567a;padding:3px 10px;border-radius:20px}
+#mode.on{color:#f5c7ff;border-color:#8551a0}
+#state{min-height:3em;font-size:14px;margin:8px 0 13px}
+#toggle{color:#dbe7ff;border-color:#526995;background:#253653}
+.graph{font-size:13px;color:#b1bfdb;padding:8px 0}
+#traces{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;margin:8px 0}
+.track{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
+.track i{height:16px;border-radius:3px;background:#2c364a}
+.track .lit{background:#d85fe6}
+.track .skip{opacity:0}
+.track.current{outline:1px solid #aec4ff;outline-offset:4px;border-radius:3px}
+footer{padding:5px 2px 10px}
+footer b{color:#d8e1f4}
+@media(max-width:850px){
+ main{padding:18px}.panel{grid-template-columns:32% minmax(0,1fr)}article{padding:21px}
+ .fn{padding:20px;gap:20px}#mouse{padding:8px}#mouse svg{width:78%}
+}
+@media(max-width:675px){
+ main{padding:14px}.panel,.fn{grid-template-columns:1fr}
+ .fn{gap:10px}.panel{margin-top:15px}
+ #mouse{min-height:0;height:158px}
+ #mouse svg{height:142px}
+ #mouse .annotation{bottom:8px;right:8px;font-size:11px;padding:3px 7px}
+ article,.fn{padding:16px}
+ .measure{margin-top:13px;gap:6px}
+ #state{min-height:0}.cap{font-size:11px}
+ .modes button{padding:6px 10px}.controls{gap:10px}
+ .stops{gap:5px}.stops button{font-size:13px}
+ header{gap:8px;padding-bottom:12px}h1{margin-top:18px}
+}
+@media(max-width:400px){#mouse .annotation{display:none}.cap{display:none}.controls{display:grid;grid-template-columns:1fr}.label{font-size:12px}.label b{font-size:14px}.fn .row{gap:6px}.version{font-size:11px}}
+@media(max-width:310px){.stops{grid-template-columns:repeat(5,1fr);gap:3px}.stops button{padding:5px 1px;font-size:12px}.measure{grid-template-columns:1fr 1fr}#soc{font-size:38px}}
+@media(prefers-reduced-motion:reduce){.beam{filter:none}#mouse:hover svg{transform:rotate(12deg)}}
 </style>
-<main><header><strong>R5 ULTRA &nbsp; / &nbsp; HS2</strong><span class="tag">Модель · без доступа к USB</span></header>
-<h1>Световые сигналы мыши</h1><p>Передвинь шкалу заряда и попробуй переключить слой. Демонстрация работает в браузере и не меняет настройки R5.</p>
-<section><aside><svg viewBox="0 0 210 310" role="img" aria-label="Индикатор у колеса мыши">
+</head>
+<body>
+<main>
+<header><div class="brand"><i class="mark" aria-hidden="true"></i>R5 ULTRA <span class="version">PRO 5.7.3</span></div><div class="tag">Демо · Без доступа к USB</div></header>
+<h1>Как светится R5 Ultra</h1>
+<p>Выберите заряд и сравните две прошивки. Чтобы переключить слой Fn, нажмите на рисунок мыши или кнопку «Нажать колесо».</p>
+<section class="panel" aria-label="Индикация заряда">
+<button id="mouse" type="button" aria-label="Нажать виртуальное колесо и переключить Fn">
+<svg viewBox="0 0 210 310" aria-hidden="true">
 <defs><linearGradient id="top" x1="0" x2="1" y1="0" y2=".6"><stop stop-color="#475062"/><stop offset=".46" stop-color="#222835"/><stop offset="1" stop-color="#11151d"/></linearGradient><pattern id="grid" width="21" height="18" patternUnits="userSpaceOnUse"><path d="M1 1H19L10 15Z M12 17L21 3 30 17Z M-9 17L0 3 9 17Z" fill="#0c1016" stroke="#38404f"/></pattern></defs>
 <path d="M105 10C33 10 20 34 21 128C22 182 3 239 36 277C67 314 149 310 176 274C205 233 187 179 188 130C189 43 182 10 105 10Z" fill="url(#top)" stroke="#626e85" stroke-width="2"/>
 <path d="M25 121Q104 154 184 121M105 10V135" fill="none" stroke="#05080f" stroke-width="3"/><path d="M39 142Q105 164 170 142Q197 278 107 290Q20 288 39 142Z" fill="url(#grid)"/><rect x="91" y="46" width="28" height="65" rx="13" fill="#080b11" stroke="#505a6d"/>
-<rect x="98" y="53" width="14" height="51" rx="7" class="beam"/><path d="M17 128v30m-2 10v27" stroke="#5d687d" stroke-width="6" stroke-linecap="round"/></svg></aside>
-<article><div class="row"><b id="soc"></b><code id="hex"></code></div>
-<input aria-label="Заряд в процентах" type="range" min="0" max="100" value="96" id="charge">
-<div class="actions"><button data-p="5">5% · мигание</button><button data-p="15">15%</button><button data-p="50">50%</button><button data-p="100">100%</button></div>
-<hr><div class="row"><h2 id="mode"></h2><button class="main" id="toggle">Нажать колесо</button></div><p id="state" aria-live="polite"></p>
-</article></section>
-<h2>Вспышки при нажатии колеса</h2><div class="tracks" id="traces"></div><small>На графике показаны фиолетовые вспышки по данным эмулятора при 76% заряда. Шаг измерения 20 мс. По окончании сигнала возвращается цвет заряда.</small>
-<footer><p>При 5% и ниже мигание красным имеет приоритет над Fn. Зарядка, поиск приёмника и краткий сигнал DPI сохраняют заводскую индикацию и могут перекрыть вспышки. Цвета на экране условны.</p></footer></main>
-<script>const levels=["#FF0000", "#FF0000", "#FF0000", "#FF0000", "#FF0000", "#FF0000", "#FF0000", "#FF0000", "#FF0000", "#FF0000", "#FF0000", "#FF0000", "#FF0000", "#FF0000", "#FF0000", "#FF0000", "#FB0007", "#F8000F", "#F40016", "#F0001D", "#ED0024", "#E9002C", "#E60033", "#E2003A", "#DE0042", "#DB0049", "#D70050", "#D30057", "#D0005F", "#CC0066", "#C9006D", "#C50075", "#C1007C", "#BE0083", "#BA008A", "#B60092", "#B30099", "#AF00A0", "#AC00A8", "#A800AF", "#A400B6", "#A100BD", "#9D00C5", "#9900CC", "#9600D3", "#9200DB", "#8F00E2", "#8B00E9", "#8700F0", "#8400F8", "#8000FF", "#7D00FF", "#7A00FF", "#7700FF", "#7500FF", "#7200FF", "#6F00FF", "#6C00FF", "#6900FF", "#6600FF", "#6400FF", "#6100FF", "#5E00FF", "#5B00FF", "#5800FF", "#5500FF", "#5200FF", "#5000FF", "#4D00FF", "#4A00FF", "#4700FF", "#4400FF", "#4100FF", "#3F00FF", "#3C00FF", "#3900FF", "#3600FF", "#3300FF", "#3000FF", "#2E00FF", "#2B00FF", "#2800FF", "#2500FF", "#2200FF", "#1F00FF", "#1C00FF", "#1A00FF", "#1700FF", "#1400FF", "#1100FF", "#0E00FF", "#0B00FF", "#0900FF", "#0600FF", "#0300FF", "#0000FF", "#0000FF", "#0000FF", "#0000FF", "#0000FF", "#0000FF"],traces=[[false, false, false, false, false, false, false, true, true, true, true, true, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false], [false, false, false, false, false, false, false, false, false, true, true, true, true, true, true, false, false, false, false, false, false, true, true, true, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]],$=id=>document.getElementById(id);
-let fn=false,t=0,d=0;
-function update(){const p=+$('charge').value,c=levels[p];$('soc').textContent=p+'%';$('hex').textContent=c;document.body.style.setProperty('--color',c);$('mode').textContent=fn?'Слой Fn':'Основной слой';$('state').textContent=p<=5?'Мигает красным. Слой переключается без вспышек.':(fn?'Две фиолетовые вспышки при включении Fn.':'Одна фиолетовая вспышка при возврате на основной слой.')}
-function render(){const p=+$('charge').value,now=performance.now();let c=levels[p];if(p<=5)c=now%1000<500?'#ff0000':'#080b11';else if(now-t<d)c=Math.floor((now-t)/128)%2?'#ff00ff':'#080b11';document.body.style.setProperty('--lamp',c)}
-$('charge').oninput=()=>{d=0;update()};document.querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>{$('charge').value=x.dataset.p;d=0;update()});$('toggle').onclick=()=>{fn=!fn;t=performance.now();d=fn?640:384;update()};[1,0].forEach(i=>{let label=document.createElement('span');label.textContent=i?'Включение Fn':'Выключение Fn';let track=document.createElement('div');track.className='track';for(let j=0;j<traces[1].length;j++){let v=document.createElement('span');if(traces[i][j])v.className='yes';else if(j>=traces[i].length)v.style.visibility='hidden';track.append(v)}$('traces').append(label,track)});update();render();setInterval(render,20)</script></html>
+<rect x="98" y="53" width="14" height="51" rx="7" class="beam"/><path d="M17 128v30m-2 10v27" stroke="#5d687d" stroke-width="6" stroke-linecap="round"/></svg>
+<span class="annotation">Нажать колесо</span>
+</button>
+<article>
+<div class="row"><div class="modes" role="group" aria-label="Версия прошивки">
+<button id="fade" aria-pressed="true">HS2 Fade</button>
+<button id="classic" aria-pressed="false">HS2</button>
+</div><span class="cap">Заряд · 2,4 ГГц</span></div>
+<div class="measure">
+ <div><output id="soc" for="charge">50%</output><div class="tone"><i id="swatch"></i><code id="hex">#370069</code></div></div>
+ <div><div class="label">Яркость LED <b id="brightness">63%</b></div><div class="meter"><i></i></div><span id="phase">По заряду</span></div>
+</div>
+<input aria-label="Заряд в процентах" type="range" min="0" max="100" step="1" value="50" id="charge">
+<div class="stops" role="group" aria-label="Быстрый выбор заряда">
+<button data-p="5" aria-label="5%, мигание">5%</button><button data-p="6">6%</button><button data-p="15">15%</button><button data-p="50">50%</button><button data-p="100">100%</button>
+</div>
+<div class="controls"><button id="run">Показать разряд</button><p id="note"></p></div>
+</article>
+</section>
+<section class="fn" aria-label="Сигнал переключения слоя">
+<div><div class="row"><h2>Слой Fn</h2><b id="mode">Основной слой</b></div>
+<p id="state" aria-live="polite"></p>
+<button id="toggle" aria-pressed="false">Нажать колесо</button></div>
+<div class="graph"><b>Сигнал колеса</b>
+<div id="traces" aria-label="Две вспышки при включении Fn, одна при выключении">
+<span>Включение</span><div class="track" id="onTrack" aria-hidden="true"><i></i><i class="lit"></i><i></i><i class="lit"></i><i></i></div>
+<span>Выключение</span><div class="track" id="offTrack" aria-hidden="true"><i></i><i class="lit"></i><i></i><i class="skip"></i><i class="skip"></i></div>
+</div>
+Один сегмент длится 128 мс. Фиолетовые сегменты обозначают вспышки.</div>
+</section>
+<footer><p><b>Свет на настоящей мыши.</b> Когда заряд падает до 5%, красный сигнал чередуется с паузой каждые 0,5 с. Вспышки Fn временно отключаются, переключение слоёв работает. Зарядка, поиск приёмника и краткий сигнал DPI сохраняют заводскую индикацию.</p>
+<p style="margin-top:10px">Яркость указана по управляющему сигналу. Оттенки и яркость на экране приблизительны. Демонстрация работает автономно. Чтобы увидеть цвет на своей R5, откройте «Аккумулятор» в PRO 5.7.3 и выберите «Показать разряд на мыши».</p></footer>
+</main>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let fade=true, fn=false, p=50, lowAt=null, tapAt=null, runAt=null, timer=0;
+
+function color(level, useFade) {
+  if (level<=5) return [255, 0];
+  if (useFade) {
+    const total = 77 + Math.floor((178*(level-6)+47)/94);
+    const red = Math.min(total, Math.floor((94*(100-level)+42)/85));
+    return [red, total-red];
+  }
+  if (level>=95) return [0,255];
+  if (level<=15) return [255,0];
+  if (level>=50) return [Math.floor((128*(95-level)+22)/45),255];
+  return [128+Math.floor((127*(50-level)+17)/35),Math.floor((255*(level-15)+17)/35)];
+}
+const hex = ([r,b]) => '#'+[r,0,b].map(n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
+const power = ([r,b]) => Math.round(100*(fade?r+b:Math.max(r,b))/255);
+function gradient() {
+  const values=Array.from({length:101},(_,i)=>hex(color(i,fade))+' '+i+'%');
+  document.body.style.setProperty('--track','linear-gradient(90deg,'+values.join(',')+')');
+}
+function setLevel(value,now) {
+  p=value;
+  $('charge').value=p;
+  if (p<=5) {
+    if (lowAt===null) lowAt=now;
+    tapAt=null;
+  } else lowAt=null;
+  $('soc').textContent=p+'%';
+  const base=color(p,fade);
+  $('hex').textContent=hex(base);
+  document.body.style.setProperty('--color',hex(base));
+  document.querySelectorAll('[data-p]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.p===p)));
+  const label=p<=5?'Мигание 100% / 0%':('Яркость LED '+power(base)+'%');
+  $('charge').setAttribute('aria-valuetext',p+'% · '+label);
+}
+function setText(id,value) {
+  if ($(id).textContent!==value) $(id).textContent=value;
+}
+function render() {
+  clearTimeout(timer);
+  const now=performance.now();
+  let next=Infinity;
+  if (runAt!==null) {
+    const elapsed=now-runAt;
+    const level=Math.max(0,100-Math.floor(elapsed/110));
+    if (level!==p) setLevel(level,now);
+    if (!level) runAt=null;
+    else next=110-(elapsed%110);
+  }
+  const low=lowAt!==null;
+  const phase=tapAt===null?Infinity:now-tapAt;
+  const pulse=!low && phase<(fn?640:384);
+  if (!pulse) tapAt=null;
+  let light=color(p,fade), brightness=power(light), signal='По заряду';
+  if (low) {
+    const dt=(now-lowAt)%1000;
+    signal=reducedMotion.matches?'Мигание · 0,5 с':dt<500?'Красная вспышка':'Пауза · 0,5 с';
+    if (!reducedMotion.matches) {
+      if (dt>=500) {light=[0,0];brightness=0}
+      next=Math.min(next,500-dt%500);
+    }
+  } else if (pulse) {
+    const lit=Math.floor(phase/128)%2;
+    if (!reducedMotion.matches) {
+      light=lit?[255,255]:[0,0];
+      brightness=lit?100:0;
+      signal=lit?'Вспышка Fn':'Пауза Fn';
+    }
+    next=Math.min(next,128-phase%128);
+  }
+  document.body.style.setProperty('--lamp',hex(light));
+  document.body.style.setProperty('--power',brightness+'%');
+  setText('brightness',brightness+'%');
+  setText('phase',signal);
+  setText('run',runAt===null?'Показать разряд':'Остановить');
+  setText('mode',fn?'Слой Fn активен':'Основной слой');
+  $('mode').classList.toggle('on',fn);
+  $('toggle').setAttribute('aria-pressed',String(fn));
+  $('mouse').setAttribute('aria-pressed',String(fn));
+  $('onTrack').classList.toggle('current',pulse&&fn);
+  $('offTrack').classList.toggle('current',pulse&&!fn);
+  setText('note',low?'При 5% и ниже яркие красные вспышки предупреждают о разряде.':
+    fade?'Яркость снижается от 100% до 30% по мере разряда до 6%.':
+    'Один из каналов всегда горит на полной яркости.');
+  setText('state',low?'Красное мигание имеет приоритет. Нажатие переключит слой без вспышек.':
+    fn?'Две фиолетовые вспышки при включении Fn. Следующее нажатие вернёт основной слой.':
+    'Нажмите один раз для включения Fn. При возврате на основной слой индикатор вспыхнет один раз.');
+  if (Number.isFinite(next)) timer=setTimeout(render,Math.max(1,Math.ceil(next)));
+}
+function select(level) {
+  runAt=null;
+  setLevel(level,performance.now());
+  render();
+}
+function choose(useFade) {
+  fade=useFade;
+  $('fade').setAttribute('aria-pressed',String(fade));
+  $('classic').setAttribute('aria-pressed',String(!fade));
+  gradient();
+  setLevel(p,performance.now());
+  render();
+}
+function toggleFn() {
+  fn=!fn;
+  tapAt=p>5?performance.now():null;
+  render();
+}
+$('charge').oninput=e=>select(+e.target.value);
+document.querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>select(+x.dataset.p));
+$('fade').onclick=()=>choose(true);
+$('classic').onclick=()=>choose(false);
+$('toggle').onclick=toggleFn;
+$('mouse').onclick=toggleFn;
+$('run').onclick=()=>{
+  if (runAt===null) {runAt=performance.now();setLevel(100,runAt)}
+  else runAt=null;
+  render();
+};
+reducedMotion.addEventListener('change',render);
+choose(true);
+</script>
+</body>
+</html>

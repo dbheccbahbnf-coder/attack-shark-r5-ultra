@@ -83,7 +83,7 @@ try {
         'System.Xml','System.Runtime.Serialization','System.Net.Http','System.Security') | ForEach-Object { "/r:$referenceDir\$_.dll" }
     $common = @('/noconfig','/nostdlib+','/optimize+','/nologo','/deterministic+','/target:winexe','/platform:x64','/codepage:65001','/win32icon:mouse.ico')
     $web = @("/r:$($dlls[0])","/r:$($dlls[1])")
-    $main = @('App.cs','Companion.cs','Lamp.cs','LampBridge.cs','ChargePalette.cs','Receiver.cs','ReceiverBridge.cs',
+    $main = @('App.cs','Companion.cs','Lamp.cs','LampBridge.cs','HsPreview.cs','HsPreviewBridge.cs','ChargePalette.cs','Receiver.cs','ReceiverBridge.cs',
         'FirmwareCatalog.cs','Diagnostics.cs','PulseInput.cs','Rules.cs','MouseHardware.cs','MacroMemory.cs',
         'MacroCodec.cs','SideSpeed.cs','MacroBridge.cs','FullArchive.cs','ArchiveBridge.cs')
     Invoke-R5Compiler ($common + @("/out:$target\R5 Ultra Pro.exe", "/resource:$mainHtml,r5.html") + $web + $refs + $main)

@@ -106,7 +106,7 @@ function hsPanel572(){
    hsSwitch572(k)?title+' сейчас меняет профиль.':dev.buttons?.[k]==='fn'?title+' · назначена Fn.':'Оба слоя остаются в текущем профиле.';
  return `<section class="hsPanel572">
  <div class="grow"><h3>${I('fnPair52',18)}Слои профиля ${num()}</h3>
- <p>${esc(text)} Переключение с HS1. На штатной прошивке и Dorsal A удерживайте Fn.</p></div>
+ <p>${esc(text)} Переключение с HS1 и HS2. На штатной прошивке и Dorsal A удерживайте Fn.</p></div>
  ${btn('tapFn','Hypershift одним нажатием','fnPair52','outline')}</section>`;
 }
 function hsReason572(x){
@@ -128,14 +128,14 @@ function hsSetup572(){
  ask('Hypershift одним нажатием',`<div class="hsDialog572">
  <div class="hsHead572"><div><small>Текущий профиль ${x.id}</small><b>${esc(prefs.names[x.id-1])}</b></div>
  <label>Кнопка мыши<select id="hsButton572">${hsKeys572.map(k=>`<option value="${k}"${k===x.key?' selected':''}>${esc(mapNames40[k])}</option>`).join('')}</select></label></div>
- <p>В HS1 первое нажатие включает слой Fn, следующее возвращает основной. Профиль, остальные кнопки и макросы остаются прежними.</p>
+ <p>В HS1 и HS2 первое нажатие включает слой Fn, следующее возвращает основной. Профиль, остальные кнопки и макросы остаются прежними.</p>
  <div id="hsDiff572" aria-live="polite"></div>
  <p class="hsHelp572" id="hsHint572"></p>
- <div class="hsFirmware572">${I('alert',19)}<p><b>Требуется экспериментальная прошивка HS1.</b> На штатной прошивке и Dorsal A удерживайте Fn. PRO не устанавливает HS1 и не определяет её наличие.</p></div>
- <label class="hsAccept572"><input type="checkbox" id="hsAccept572">На мыши установлена HS1</label>
+ <div class="hsFirmware572">${I('alert',19)}<p><b>Нужна прошивка HS1 или HS2.</b> На штатной прошивке и Dorsal A удерживайте Fn. PRO не устанавливает и не распознаёт эти модификации. На HS2 включение Fn даёт две вспышки, выключение — одну.</p></div>
+ <label class="hsAccept572"><input type="checkbox" id="hsAccept572">На мыши установлена HS1 или HS2</label>
  <p id="hsWarning572" role="status"></p></div>`,'Проверить назначения',()=>{
    const reason=hsReason572(x);
-   if(reason||!box.checked||box.disabled)return toast(reason||'Подтвердите наличие HS1.',true);
+   if(reason||!box.checked||box.disabled)return toast(reason||'Подтвердите наличие HS1 или HS2.',true);
    const patch={};
    setBinding(x.key,'fn',0,patch);
    setBinding(x.key,hsPair572(x.key)?defaultClick[x.key]:'off',1,patch);
@@ -152,7 +152,7 @@ function hsSetup572(){
     <b>Fn</b><span>${before(other)}</span><strong>${hold?esc(standard):'Отключить'}</strong>`;
    const replaces=hsSwitch572(x.key)?'Эта кнопка перестанет менять профиль. ':'';
    $('#hsHint572').textContent=hold?'Уже назначено Fn + Отключить. Чтобы вернуть удержание, восстановите на слое Fn действие «'+standard+'».':
-      replaces+'В HS1 действие «Отключить» на слое Fn задаёт переключение. Чтобы вернуть удержание, откройте эту настройку ещё раз и восстановите «'+standard+'» на слое Fn.';
+      replaces+'В HS1 и HS2 действие «Отключить» на слое Fn задаёт переключение. Чтобы вернуть удержание, откройте эту настройку ещё раз и восстановите «'+standard+'» на слое Fn.';
    $('#hsWarning572').textContent=blocked;
    box.disabled=!!blocked;
    confirm.disabled=!!blocked||!box.checked;

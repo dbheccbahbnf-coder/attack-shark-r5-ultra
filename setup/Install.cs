@@ -11,11 +11,11 @@ using Microsoft.Win32;
 
 public static class ProInstall
 {
-    const string Product = "R5 Ultra Pro 5.7.2";
-    const string Shortcut = "R5 Ultra PRO 5.7.2.lnk";
+    const string Product = "R5 Ultra Pro 5.7.3";
+    const string Shortcut = "R5 Ultra PRO 5.7.3.lnk";
     const string Exe = "R5 Ultra Pro.exe";
     const string Marker = ".r5-install.manifest";
-    const string Header = "R5 Ultra PRO 5.7.2 / install 1";
+    const string Header = "R5 Ultra PRO 5.7.3 / install 1";
     const string Start = "@start", Desktop = "@desktop";
     static readonly string[] Names = {
         Exe, "R5 Backup.exe", "R5 Meter.exe",
@@ -316,7 +316,7 @@ public static class ProInstall
         var old = ReadManifest(t, out markerHash);
         if (markerHash == null)
         {
-            LastNotice = "Журнал установки PRO 5.7.2 отсутствует. Файлы оставлены на месте.";
+            LastNotice = "Журнал установки PRO 5.7.3 отсутствует. Файлы оставлены на месте.";
             return;
         }
         var op = new Operation();
@@ -378,7 +378,7 @@ public static class ProInstall
         {
             link.SetPath(exe);
             link.SetWorkingDirectory(Path.GetDirectoryName(exe));
-            link.SetDescription("ATTACK SHARK R5 Ultra PRO 5.7.2");
+            link.SetDescription("ATTACK SHARK R5 Ultra PRO 5.7.3");
             link.SetIconLocation(exe, 0);
             ((IPersistFile)link).Save(output, true);
         }

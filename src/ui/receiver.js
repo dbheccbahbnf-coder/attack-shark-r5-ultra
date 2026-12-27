@@ -93,7 +93,7 @@ function rxFirmware(){
  <div class="row wrap rxActions">${btn('rx-catalog',rxNet?'Проверяем…':'Сверить с сайтом','refresh','outline',lock)}${btn('rx-hex','Проверить HEX','import','quiet',lock)}
  ${btn(rxTab==='more'?'rx-status':'rx-more',rxTab==='more'?'Свернуть':'Подробнее','','link')}</div>
  ${rxAlert?`<p class="amber">${esc(rxAlert)}</p>`:''}
- ${rxFile?`<div class="rxFile"><b>${esc(rxFile.name||'Файл')}</b> · ${rxFile.slot>=0?'Совпадает с образцом '+esc(rxFile.part)+' · '+esc(rxFile.version):esc(rxFile.error||'Нет совпадения с тремя эталонами PRO 5.7.2.')}${rxFile.hash?`<code>SHA-256 &nbsp; ${esc(rxFile.hash)}</code>`:''}</div>`:''}
+ ${rxFile?`<div class="rxFile"><b>${esc(rxFile.name||'Файл')}</b> · ${rxFile.slot>=0?'Совпадает с образцом '+esc(rxFile.part)+' · '+esc(rxFile.version):esc(rxFile.error||'Нет совпадения с тремя эталонами PRO 5.7.3.')}${rxFile.hash?`<code>SHA-256 &nbsp; ${esc(rxFile.hash)}</code>`:''}</div>`:''}
  <p>Проверка сайта запрашивает только список версий ATTACK SHARK. Файлы проверяются локально. Записи прошивки нет.</p>
  ${rxTab==='more'?`<div class="rxFile"><b>Как читать результат</b><p>Два контроллера приёмника и мышь проверяются раздельно. При расхождении версий сверьтесь с производителем. Не меняйте образы местами.</p><p>SHA-256 проверяет точное совпадение файла с образцом от 27.06.2025. Для самой мыши сравниваются только номера версий. Копия .r5backup содержит настройки и макросы.</p></div>`:''}
  </section>`

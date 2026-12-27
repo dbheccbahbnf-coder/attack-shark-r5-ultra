@@ -12,8 +12,8 @@ BASE, END, EIP = 0x27000, 0x4931C, 0x27201
 RANGES = ((0x34FC8, 0x3508C), (0x350E4, 0x35152), (0x3C2E8, 0x3C31A))
 OEM_HEX = "59f1134d39f261636287c4c28f492b0819f2af850e3f094cc373e5e1d9021809"
 OEM_BIN = "26f4499f5bb7b3de77539be59f5a5cc900bc5f93df7ada1894066de1ea617540"
-HS2_HEX = "f3b7047cb3d4140a134ee37d9a90f8f6222178322caad27ed5de9ef85239f9e2"
-HS2_BIN = "dd246e6d275f33c8e4ab0fd027c17a80cbd9db2d7703db1c0ddc55ea28cf8948"
+HS2_HEX = "2f0ad9913b6541d2989af7ef9d2d346281fff6130ad524a5761cb1982d966ba2"
+HS2_BIN = "51f346d3581a0b7f719388e148c2a327f3d5f11068dd8071fcd594eec211f381"
 
 
 def check(ok, why):
@@ -40,7 +40,7 @@ def check_diff(oem, hs2):
     check(len(oem) == len(hs2) == END - BASE and
           (digest(oem), digest(hs2)) == (OEM_BIN, HS2_BIN), "Unverified pair")
     changes = [a for a, (x, y) in enumerate(zip(oem, hs2), BASE) if x != y]
-    check(len(changes) == 322 and
+    check(len(changes) == 319 and
           all(any(left <= a < right for left, right in RANGES) for a in changes),
           "Unexpected changes")
     check(hs2[0x34E71 - BASE] == oem[0x34E71 - BASE], "Legacy LED-A found")
@@ -53,19 +53,19 @@ def check_diff(oem, hs2):
         "ranges_exclusive": [[hex(a), hex(b)] for a, b in RANGES],
         "sha256": {
             "OEM_source_hex": OEM_HEX, "R5-840-OEM.bin": OEM_BIN,
-            "R5-840-HS2.hex": HS2_HEX, "R5-840-HS2.bin": HS2_BIN,
+            "R5-840-HS2-Fade.hex": HS2_HEX, "R5-840-HS2-Fade.bin": HS2_BIN,
         },
     }
 
 
 def verify(oem_path, out, emulate=False):
     _, oem = decode(oem_path.read_bytes(), OEM_HEX, OEM_BIN)
-    _, hs2 = decode((out / "R5-840-HS2.hex").read_bytes(), HS2_HEX, HS2_BIN)
+    _, hs2 = decode((out / "R5-840-HS2-Fade.hex").read_bytes(), HS2_HEX, HS2_BIN)
     info = check_diff(oem, hs2)
     check((out / "R5-840-OEM.bin").read_bytes() == oem, "Wrong OEM binary")
-    check((out / "R5-840-HS2.bin").read_bytes() == hs2, "Wrong HS2 binary")
+    check((out / "R5-840-HS2-Fade.bin").read_bytes() == hs2, "Wrong HS2 binary")
     check(json.loads((out / "manifest.json").read_bytes()) == info, "Manifest mismatch")
-    print("PASS 840 HS2 and OEM. 322 changed bytes, three regions. Version 00.00.12.00.")
+    print("PASS 840 HS2 Fade and OEM. 319 changed bytes, three regions. Version 00.00.12.00.")
     if emulate:
         check(__debug__, "ARM tests require enabled assertions. Do not use python -O.")
         from tests import startup, selector, indicator, priority

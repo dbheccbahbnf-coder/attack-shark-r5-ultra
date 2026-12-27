@@ -27,6 +27,16 @@ public sealed class ChargePalette
         return (r<<16)|b;
     }
 
+    // Keep the integer arithmetic identical to HS2 Fade. Critical flashes
+    // bypass dimming, so the warning remains visible below the last steady step.
+    public static int BlueRed(int percent, bool fadeHs) {
+        if (!fadeHs || percent <= 5) return BlueRed(percent);
+        if (percent > 100) throw new ArgumentOutOfRangeException(nameof(percent));
+        int total = 77 + (178 * (percent - 6) + 47) / 94;
+        int red = Math.Min(total, (94 * (100 - percent) + 42) / 85);
+        return (red << 16) | (total - red);
+    }
+
     public bool Valid()
     {
         if (stops == null || stops.Length != 5 || mask < 0 || mask > 31) return false;

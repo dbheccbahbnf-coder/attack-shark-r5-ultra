@@ -141,6 +141,7 @@ function receive({op,data:d}){
  if(op==='pulse')return pulseData(d);
  switch(op){
  case 'showBattery':navigate('battery');break;
+ case 'hsPreview':hsReply573(d);break;
  case 'lamp':lampMessage55(d);break;
  case 'lampReading':lampReading55(d);break;
  case 'showReceiver':navigate('receiver');break;
@@ -192,7 +193,7 @@ function receive({op,data:d}){
    if(!busy&&page==='buttons'&&!sideRows&&!sideError&&!sideTask&&connected())render();
    if(!busy&&page==='macros'&&!latchWait52&&!macroTask&&!recSession){if((mcPendingOpen||!bank&&!bankError)&&connected())requestBank();else updateMacroStatus()}
    if(!busy)for(const el of $$('main .pCard [data-a^="profile:"]'))el.disabled=!connected()||+el.dataset.a.split(':')[1]===num();
-   if(busy==='write')toast('Запись и проверка настроек…');
+   if(busy==='write'&&!hs573)toast('Запись и проверка настроек…');
    break;
  case 'driver':driver=d;if(!recSession){if(page==='receiver')receiverBusy();else render()}break;
  case 'history':historyData=d;if(page==='battery')render();break;

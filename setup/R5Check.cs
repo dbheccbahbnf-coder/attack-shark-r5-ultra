@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 using System.Web.Script.Serialization;
 using Microsoft.Win32.SafeHandles;
 
-// Compile in the same assembly as the PRO 5.7.2 backup library.
+// Compile in the same assembly as the PRO 5.7.3 backup library.
 // The only settings transport used here is the read-only adapter below.
 public static class R5Check
 {
@@ -22,6 +22,13 @@ public static class R5Check
     public static void CheckReady() => Usb.CheckReady();
     public static string Backup(string path) => Usb.Backup(path);
     public static string Compare(string path) => Usb.Compare(path);
+
+    // The setup wizard must use one continuous session, not a series of
+    // independent calls to the public inspection/backup API.
+    internal static string OpenSession() => Usb.OpenSession();
+    internal static void CloseSession() => Usb.CloseSession();
+    internal static string Backup(string path, string endpoint) => Usb.Backup(path, endpoint);
+    internal static void EnterBoot(string path, string endpoint, Action enter) => Usb.EnterBoot(path, endpoint, enter);
 
     static void Check(bool ok, string error)
     {
@@ -78,6 +85,10 @@ public static class R5Check
         readonly Func<string> endpoint;
         readonly Func<MouseHardware.ILink> open;
         readonly Action checkPrograms;
+        ReadOnly anchor;
+        string checkedPath;
+        FileStream archive;
+        int backedUpSlot;
 
         // Test code injects an in-memory bank. The public API always uses Usb.
         internal Connection(Func<string> endpoint, Func<MouseHardware.ILink> open, Action checkPrograms)
@@ -134,7 +145,7 @@ public static class R5Check
                 int slot = CheckReady();
                 return Name + " · версия " + Supported + " · профиль " + slot +
                     Environment.NewLine + "Подключение подходит для резервного копирования. " +
-                    "По этому номеру версии нельзя отличить штатную прошивку от HS1 или HS2.";
+                    "По этому номеру версии нельзя отличить штатную прошивку от HS1, HS2 или HS2 Fade.";
             }
             catch (Exception ex) { return "Обновление недоступно. " + ex.Message; }
         }
@@ -144,6 +155,64 @@ public static class R5Check
             var device = new ReadOnly(open());
             try { Compatible(ReadVersion(device)); return device; }
             catch { device.Dispose(); throw; }
+        }
+
+        // Windows can reuse the same HID path after unplugging a device.
+        // Keep the original read-only configuration link alive across all
+        // three steps. It must still answer after the final double read.
+        // Both native links and the updater channel share read/write access.
+        internal string OpenSession()
+        {
+            lock (MouseHardware.Gate)
+            {
+                CloseSession();
+                try
+                {
+                    checkedPath = endpoint();
+                    checkPrograms();
+                    anchor = OpenVerified();
+                    new MouseHardware.Session(anchor).Profile();
+                    Recheck(checkedPath);
+                    return checkedPath;
+                }
+                catch { CloseSession(); throw; }
+            }
+        }
+
+        internal void CloseSession()
+        {
+            lock (MouseHardware.Gate)
+            {
+                var previous = anchor;
+                var file = archive;
+                anchor = null;
+                archive = null;
+                checkedPath = null;
+                backedUpSlot = 0;
+                try { file?.Dispose(); }
+                finally { previous?.Dispose(); }
+            }
+        }
+
+        void CheckSession(string expected)
+        {
+            Check(anchor != null && !string.IsNullOrWhiteSpace(expected) &&
+                string.Equals(checkedPath, expected, StringComparison.OrdinalIgnoreCase),
+                "Нужна новая проверка USB и копия настроек.");
+            Recheck(expected);
+            int slot;
+            try
+            {
+                Compatible(ReadVersion(anchor));
+                slot = new MouseHardware.Session(anchor).Profile();
+            }
+            catch (Exception ex) when (ex is IOException || ex is InvalidOperationException)
+            {
+                throw new InvalidOperationException("Исходное USB-подключение R5 не подтверждено. Повторите проверку USB. " +
+                    ex.Message, ex);
+            }
+            Check(backedUpSlot == 0 || slot == backedUpSlot, "После копирования изменился активный профиль.");
+            Recheck(expected);
         }
 
         FullArchive.Document ReadTwice()
@@ -173,21 +242,70 @@ public static class R5Check
         {
             lock (MouseHardware.Gate)
             {
-                path = ArchivePath(path);
-                Check(!File.Exists(path) && !Directory.Exists(path), "Копия с этим именем уже существует. Выберите другое имя.");
-                var data = ReadTwice();
-                // FullArchive.Save can replace a destination. Only let it touch a
-                // fresh staging name. File.Move fails if the final name is taken.
-                string temp = Path.Combine(Path.GetDirectoryName(path), Guid.NewGuid().ToString("N") + ".tmp");
+                return SaveBackup(ArchivePath(path), false);
+            }
+        }
+
+        internal string Backup(string path, string expected)
+        {
+            lock (MouseHardware.Gate)
+            {
                 try
                 {
-                    FullArchive.Save(temp, data);
-                    Check(FullArchive.Same(data, FullArchive.Load(temp)), "Проверка записанной копии не пройдена.");
-                    File.Move(temp, path);
+                    CheckSession(expected);
+                    Check(archive == null, "Копия уже создана. Для новой копии повторите проверку USB.");
+                    string result = SaveBackup(ArchivePath(path), true);
+                    CheckSession(expected);
+                    return result;
                 }
-                finally { if (File.Exists(temp)) File.Delete(temp); }
-                return "Копия USB сохранена и проверена. " + Count(data) +
-                    ". Для открытия нужна эта учётная запись Windows на этом ПК.";
+                catch { CloseSession(); throw; }
+            }
+        }
+
+        string SaveBackup(string path, bool keepOpen)
+        {
+            Check(!File.Exists(path) && !Directory.Exists(path), "Копия с этим именем уже существует. Выберите другое имя.");
+            var data = ReadTwice();
+            // FullArchive.Save can replace a destination. Only let it touch a
+            // fresh staging name. File.Move fails if the final name is taken.
+            string temp = Path.Combine(Path.GetDirectoryName(path), Guid.NewGuid().ToString("N") + ".tmp");
+            try
+            {
+                FullArchive.Save(temp, data);
+                Check(FullArchive.Same(data, FullArchive.Load(temp)), "Проверка записанной копии не пройдена.");
+                File.Move(temp, path);
+            }
+            finally { if (File.Exists(temp)) File.Delete(temp); }
+            if (keepOpen)
+            {
+                // The wizard owns this exact file from the final validation
+                // until boot entry. Other readers are allowed, writers and
+                // replacement by renaming/deleting are not.
+                archive = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                Check(FullArchive.Same(data, FullArchive.Load(path)), "Копия изменилась после сохранения.");
+                backedUpSlot = data.active;
+            }
+            return "Копия USB сохранена и проверена. " + Count(data) +
+                ". Для открытия нужна эта учётная запись Windows на этом ПК.";
+        }
+
+        // Called with the application channel already open. Never reopen the
+        // endpoint between the final check and the single Enter command.
+        internal void EnterBoot(string path, string expected, Action enter)
+        {
+            lock (MouseHardware.Gate)
+            {
+                try
+                {
+                    Check(enter != null && archive != null && backedUpSlot != 0 &&
+                        string.Equals(archive.Name, ArchivePath(path), StringComparison.OrdinalIgnoreCase),
+                        "Запись требует подтверждённой копии текущего подключения.");
+                    CheckSession(expected);
+                    Compare(path);
+                    CheckSession(expected);
+                    enter();
+                }
+                finally { CloseSession(); }
             }
         }
 

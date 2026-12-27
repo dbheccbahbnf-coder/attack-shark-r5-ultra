@@ -32,10 +32,61 @@ function model53(p,{stops,mask,warm}){
 }
 const liveCharge51=()=>connected()&&Number.isFinite(dev.battery)&&dev.battery>=0&&dev.battery<=100?dev.battery:null;
 // Same piecewise curve and integer rounding as ChargePalette.BlueRed.
-// A sample is never sent to the HID bridge or substituted for the physical level.
+// Only an explicitly confirmed HS2 demo sends a sample. Battery telemetry always stays live.
+// HS2 Fade is a display/test preference. It cannot change the installed firmware.
+const fadeMode574=()=>prefs.blueLamp===true&&prefs.fadeHs===true;
+function fadeRGB574(p){
+ if(p<=5)return [255,0,0];
+ const total=77+Math.floor((178*(p-6)+47)/94);
+ const r=Math.min(total,Math.floor((94*(100-p)+42)/85));
+ return [r,0,total-r];
+}
+const fadeTrack574='linear-gradient(90deg,'+Array.from({length:101},(_,p)=>cssRGB53(fadeRGB574(p))+' '+p+'%').join(',')+')';
+function fadePanel574(){
+ if(!prefs.blueLamp)return '';
+ return `<div class="hsChoice574">
+  <div class="hsType574" role="group" aria-label="Режим индикации">
+   <button id="hsClassic574" type="button" aria-pressed="${!fadeMode574()}" data-hs-mode="classic">HS2</button>
+   <button id="hsFade574" type="button" aria-pressed="${fadeMode574()}" data-hs-mode="fade">HS2 Fade</button>
+  </div>
+  <div class="hsLight574"><div><span>Яркость LED</span><strong id="hsBrightness574">—</strong></div><i aria-hidden="true"><b></b></i></div>
+  <div class="hsCaption574">${fadeMode574()?'Яркость снижается со 100 до 30%. При 5% и ниже — яркие красные вспышки.':'Постоянная яркость. При 5% и ниже — красные вспышки.'} Выбор меняет экран и тест, прошивка остаётся прежней.</div>
+ </div>`;
+}
+function fadeBrightness574(){
+ const out=$('#hsBrightness574');if(!out)return;
+ const stage=$('.chargeStage51'),level=stage.dataset.hsPower;
+ const dark=stage.classList.contains('fadeCritical574')&&stage.classList.contains('warning53')&&document.documentElement.hasAttribute('data-dim54');
+ const value=dark?'0':level;
+ const label=value?value+'%':'—';
+ if(out.textContent!==label)out.textContent=label;
+ stage.style.setProperty('--hsIntensity574',(Number(value)||0)+'%');
+}
+function fadePaint574(n,m,showing){
+ const stage=$('.chargeStage51');
+ const fade=fadeMode574();
+ stage.classList.toggle('hsFade574',fade);
+ stage.classList.toggle('fadeCritical574',fade&&!showing&&n!=null&&n<=5);
+ if(!$('#hsBrightness574'))return;
+ const [r,g,b]=m.rgb;
+ stage.dataset.hsPower=n==null?'':String(Math.round(100*Math.min(255,fade?r+b:Math.max(r,g,b))/255));
+ fadeBrightness574();
+}
+document.addEventListener('click',e=>{
+ const button=e.target.closest('[data-hs-mode]');
+ if(!button||button.disabled||!prefs.blueLamp||hs573||confirmFn||busy||ledOwnsDevice571())return;
+ const fade=button.dataset.hsMode==='fade';
+ if(fade===fadeMode574())return;
+ if($('#palStatus53')?.textContent)return toast('Сохраните или отмените правки предупреждения.');
+ stopPreview51(false);hsReceipt573=null;showLegacyFade=false;
+ prefs.fadeHs=fade;
+ save();render();
+ document.getElementById(button.id)?.focus({preventScroll:true});
+});
 function calibrated57(level){
  if(!Number.isFinite(level)||level<0||level>100)return [150,164,177];
  const p=Math.round(level);
+ if(fadeMode574())return fadeRGB574(p);
  if(p>=95)return [0,0,255];
  if(p<=15)return [255,0,0];
  if(p>=50)return [Math.floor((128*(95-p)+22)/45),0,255];
@@ -60,13 +111,14 @@ function shade57(n,m){
  if(!prefs.blueLamp)return m.index===-1?'Красный':(editingPalette53().warm?warmNames56:names53)[m.index];
  if(n<=5)return 'Красный';
  const [r,,b]=m.rgb;
+ if(fadeMode574())return b===0?'Красный':r*4<=b?'Синий':r>2*b?'Малиновый':'Фиолетовый';
  return b===0?'Красный':r<=48?'Синий':r>205?'Малиновый':'Фиолетовый';
 }
 const tint51=p=>cssRGB53(chargeRGB51(p));
 // The low-battery threshold belongs to the desktop UI, separate from the RGB model.
 const blinkDefault54=()=>({enabled:true,at:5});
 const savedBlink54=()=>({enabled:prefs.lowBlink!==false,at:Number.isInteger(prefs.lowBlinkAt)&&prefs.lowBlinkAt>=1&&prefs.lowBlinkAt<=15?prefs.lowBlinkAt:5});
-let blinkDraft54=null,blinkTimer54=0;
+let blinkDraft54=null,blinkTimer54=0,blinkPeriod574=800;
 const editingBlink54=()=>blinkDraft54||savedBlink54();
 const isLow54=(p,cfg=savedBlink54())=>cfg.enabled&&Number.isFinite(p)&&p>=0&&p<=cfg.at;
 const powerLabel54=()=>!connected()?'Нет связи':isLow54(liveCharge51())?(dev.charging?'Низкий · зарядка':'Низкий заряд'):charge();
@@ -75,13 +127,17 @@ function syncPulse54(){
  const active=!document.hidden&&r.dataset.motion!=='off'&&(r.hasAttribute('data-low54')||!!$('.chargeStage51.warning53'));
  if(!active){
    if(blinkTimer54)clearTimeout(blinkTimer54);
-   blinkTimer54=0;r.removeAttribute('data-dim54');return;
+   blinkTimer54=0;r.removeAttribute('data-dim54');fadeBrightness574();return;
  }
- if(blinkTimer54)return;
- // Keep the text readable while the lamps fade. The tray uses the same UTC phase.
- const phase=Date.now()%1600;
- r.toggleAttribute('data-dim54',phase>=800);
- blinkTimer54=setTimeout(()=>{blinkTimer54=0;syncPulse54()},800-phase%800+3);
+ const period=fadeMode574()&&((liveCharge51()!=null&&liveCharge51()<=5)||$('.fadeCritical574.warning53'))?500:800;
+ if(blinkTimer54&&blinkPeriod574===period)return;
+ if(blinkTimer54)clearTimeout(blinkTimer54);
+ blinkPeriod574=period;
+ // Use the same UTC phase as the tray. Real test frames come from the bridge.
+ const phase=Date.now()%(2*period);
+ r.toggleAttribute('data-dim54',phase>=period);
+ fadeBrightness574();
+ blinkTimer54=setTimeout(()=>{blinkTimer54=0;syncPulse54()},period-phase%period+3);
 }
 function blinkEditor54(){
  const b=editingBlink54();
@@ -207,7 +263,7 @@ function syncPalette53(keepNumber=null){
  $('#palStatus53').textContent=dirty?'Черновик':'';
  $('.palActions53').classList.toggle('fold57',!!prefs.blueLamp&&!dirty);
  // The preview scale follows each discrete percentage, including hard cuts at muted bands.
- const scale=prefs.blueLamp?calibratedTrack57:'linear-gradient(90deg,'+Array.from({length:101},(_,v)=>cssRGB53(model53(v,p).rgb)).join(',')+')';
+ const scale=prefs.blueLamp?(fadeMode574()?fadeTrack574:calibratedTrack57):'linear-gradient(90deg,'+Array.from({length:101},(_,v)=>cssRGB53(model53(v,p).rgb)).join(',')+')';
  $('.chargeStage51').style.setProperty('--scale53',scale);
  st.forEach((v,i)=>{
    const row=$('#palRow53-'+i),start=i?v:16,end=i<4?st[i+1]-1:100;
@@ -303,20 +359,34 @@ function powerStage51(){
  <div class="between wrap line57"><div class="powerMode51" id="powerMode51"></div><span class="powerRead51">${I('battery',15)} <span>На мыши</span> <b id="reported51">${live===null?'—':live+'%'}</b></span></div>
  <div class="powerTitle51"><output id="chargeValue51" for="chargeDemo51">${shown==null?'—':Math.round(shown)+'%'}</output>
    <div class="pigment57"><i></i><div><h2 id="shade57"></h2><code id="hex57"></code></div></div></div>
+ ${fadePanel574()}
  <div class="chargeRange51"><input id="chargeDemo51" type="range" min="0" max="100" step="1" aria-label="Предпросмотр цвета по уровню заряда" value="${shown??50}"></div>
  <div class="between legend51"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
- <div class="row wrap powerActions51"><button id="sweep51" class="outline" type="button" ${document.documentElement.dataset.motion!=='full'?'hidden':''}>Показать разряд</button>
+ <div id="hsActions573" class="row wrap powerActions51">
+ <button id="hsScale573" type="button" class="outline" aria-describedby="hsHint573" disabled>Показать разряд на мыши</button>
+ <button id="hsShow573" type="button" class="outline" aria-describedby="hsHint573" disabled>${I('buttons',16)} <span id="hsPercent573">Показать цвет на мыши</span></button>
+ <button id="sweep51" class="outline" type="button" ${document.documentElement.dataset.motion!=='full'?'hidden':''}>Только на экране</button>
  <button id="actual51" type="button" class="link" ${chargePreview51==null?'disabled':''}>Вернуть показания</button>
- <span class="sampleNote57">Просмотр без записи в мышь</span></div>
+ </div>
+ <div id="hsHint573" class="hint57"></div>
+ <div id="hsPlay573" hidden>
+  <div class="hsTrack573"><span>HS2</span><strong id="hsState573" role="status"></strong>
+  <time id="hsTime573" aria-hidden="true"></time></div>
+  <div class="hsBody573"><span id="hsText573"></span>
+  <button type="button" id="hsStop573" class="outline">Отменить</button></div>
+ </div>
  </div></section>${lampPanel55()}${paletteEditor53()}`
 }
 function showCharge51(){
  const stage=$('.chargeStage51');if(!stage)return;
  const live=liveCharge51(),n=chargePreview51??live,demo=chargePreview51!=null,full=document.documentElement.dataset.motion==='full';
- const m=chargeModel57(n,!demo);
+ const showing=hs573?.phase==='show',dark=showing&&hs573.rgb===0;
+ const m=showing?{rgb:hs573.rgb<0?calibrated57(n):[hs573.rgb>>16&255,hs573.rgb>>8&255,hs573.rgb&255],muted:dark}:chargeModel57(n,!demo);
+ stage.classList.toggle('hsLive573',showing);
+ stage.classList.toggle('hsDark573',dark);
  stage.classList.toggle('demo57',demo);
  stage.classList.toggle('unplugged57',n==null);
- const shade=shade57(n,m);
+ const shade=dark?'Пауза':shade57(n,m);
  $('#shade57').textContent=shade;
  $('#hex57').textContent=n==null?'—':hex57(m.rgb);
  $('#chargeDemo51').setAttribute('aria-valuetext',n==null?'Нет данных':Math.round(n)+'% · '+shade);
@@ -329,20 +399,22 @@ function showCharge51(){
  }
  stage.style.setProperty('--preview51',cssRGB53(m.rgb));
  stage.classList.toggle('muted53',!!m.muted);
- const warn=isLow54(n,editingBlink54());
+ const warn=!hs573&&isLow54(n,editingBlink54());
  stage.classList.toggle('warning53',warn);
+ fadePaint574(n,m,showing);
  syncPulse54();
  showSample53(n,m);
  $('#reported51').textContent=live===null?'—':live+'%';
  stage.classList.toggle('running51',!!previewFrame51);
  stage.querySelector('.litMouse51').classList.toggle('live51',n!=null&&!m.muted);
- $('#powerMode51').textContent=(demo?'ПРЕДПРОСМОТР':live==null?'НЕТ СВЯЗИ':dev.charging?'ЗАРЯДКА':'ДАННЫЕ МЫШИ')+(warn?' · НИЗКИЙ ЗАРЯД':'');
+ $('#powerMode51').textContent=(showing?'ТЕСТ HS2':demo?'ПРЕДПРОСМОТР':live==null?'НЕТ СВЯЗИ':dev.charging?'ЗАРЯДКА':'ДАННЫЕ МЫШИ')+(warn?' · НИЗКИЙ ЗАРЯД':'');
  $('#chargeArc51').setAttribute('stroke-dasharray',(n||0)+' 100');
  $('#chargeValue51').textContent=n==null?'—':Math.round(n)+'%';
  $('#chargeDemo51').value=Math.round(n??50);
  $('#actual51').disabled=!demo;
  $('#sweep51').hidden=!full;
- $('#sweep51').textContent=previewFrame51?'Остановить':'Показать разряд';
+ $('#sweep51').textContent=previewFrame51?'Остановить':'Только на экране';
+ paintHS573();
 }
 function stopPreview51(reset){
  if(previewFrame51)cancelAnimationFrame(previewFrame51);
@@ -422,7 +494,7 @@ new MutationObserver(()=>{
 let lamp55={running:false,pending:false,operation:'',slot:0,message:'',color:null};
 let ledStopping571=false, ledRefresh571=false;
 function ledOwnsDevice571(){
- return lamp55.running||lamp55.pending||ledRefresh571;
+ return !!hs573||lamp55.running||lamp55.pending||ledRefresh571;
 }
 function ledNotice571(){
  if(!lamp55.running||['home','battery','settings','diag','pulse'].includes(page))return '';
@@ -442,6 +514,7 @@ function ledNotice571(){
 // Navigation never stops the light. Explicit device operations may ask to
 // release the connection, but are never sent or replayed after that dialog.
 function deviceAccess571(){
+ if(hs573)return false;
  if(!lamp55.running)return true;
  if(ledStopping571||lamp55.operation!=='lampOn'){
     toast('Дождитесь завершения операции со светодиодом.');return false;
@@ -455,15 +528,17 @@ function deviceAccess571(){
  }
  return false;
 }
+let showLegacyFade=false;
 function lampPanel55(){
  const demoStops=[[100,'Синий'],[50,'Фиолетовый'],[15,'Красный'],[5,'Мигание']];
  return `<section class="panel lamp55" id="lamp55" aria-labelledby="lampHead55">
  <div class="lampTop55">
   <div class="lampInfo55"><span class="lampChip55" aria-hidden="true"><i></i></span>
-   <div><h3 id="lampHead55">Светодиод мыши</h3><div id="lampState55" role="status">Выключен</div></div>
+   <div><h3 id="lampHead55">Управление с ПК</h3><div id="lampState55" role="status">Выключен</div></div>
   </div>
   <div class="lampOps55">
-   <button id="lampTest55" class="outline" type="button">Тест LED · 8 с</button>
+   <button id="legacyFade" class="outline" type="button" aria-expanded="false" hidden>Другие прошивки · LED-A</button>
+   <button id="lampTest55" class="outline" type="button">Тест LED-A · 8 с</button>
    <button id="lampGreen572" class="outline" type="button" title="Проверить зелёный свет на мыши в течение 6 секунд">Зелёный · 6 с</button>
    <button id="lampPower55" class="primary" type="button">Включить</button>
   </div>
@@ -491,36 +566,47 @@ function paintLamp55(){
     badge.hidden=!locked;
     badge.textContent=s.pending?'Вернуть цвета':s.operation==='lampTest'||s.operation==='lampGreen'?'Тест LED':'LED';
     badge.toggleAttribute('data-on57',!!(s.running&&!s.pending));
-    badge.title='Светодиод мыши · Аккумулятор';
+    badge.title='Управление с ПК · Аккумулятор';
  }
  if(!card)return;
+ paintHS573();
  const power=$('#lampPower55'),test=$('#lampTest55'),green=$('#lampGreen572'),note=$('#lampNote55');
  const route=$('#lampPath56'),restart=$('#lampAuto56'),rb=prefs.blueLamp===true;
  route.value=rb?'blue':'screen';restart.checked=prefs.rememberLamp===true;
- route.disabled=restart.disabled=locked;$('#lampRoutes56').hidden=!!s.pending;
+ route.disabled=restart.disabled=locked||!!hs573;$('#lampRoutes56').hidden=!!s.pending;
  const supported=connected()&&dev.mouseFw==='00.00.12.00'&&dev.dpiColors?.length===6&&liveCharge51()!=null;
- const inactive=!supported||busy||driver;
+ const inactive=!supported||busy||driver||!!hs573;
  const hasColor=Number.isInteger(s.color);
  card.classList.toggle('pending57',!!s.pending);card.classList.toggle('running',s.running);card.classList.toggle('problem',!!s.problem||!!s.pending);
  const c=hasColor?'#'+s.color.toString(16).padStart(6,'0'):s.pending?'#ff8b67':'#72808a';
  card.style.setProperty('--led55',c);
  const p=s.slot||dev.profile,low=s.operation==='lampOn'&&liveCharge51()!==null&&liveCharge51()<=5;
  card.classList.toggle('critical',low);
- let msg=s.message||(!connected()?'Подключите R5':driver?'Закройте DriverCore':!supported?'Требуется R5 Ultra 00.00.12.00':'Режим выключен');
+ let msg=s.message||(!connected()?'Подключите R5':driver?'Закройте DriverCore':!supported?'Требуется R5 Ultra 00.00.12.00':'Выключено · для HS2 не требуется');
  if(s.pending)msg=`Профиль ${p} · Осталась копия цветов DPI`+(s.message?' · '+s.message:'');
  else if(s.running&&hasColor)msg+=` · Профиль ${p} · ${low?'≤ 5%':c.toUpperCase()}`;
  $('#lampState55').textContent=msg;
- power.textContent=s.pending?'Вернуть цвета':s.operation==='lampRestore'?'Проверка…':s.running?(s.operation==='lampTest'||s.operation==='lampGreen'?'Остановить':'Выключить'):'Включить';
+ power.textContent=s.pending?'Вернуть цвета':s.operation==='lampRestore'?'Проверка…':s.running?(s.operation==='lampTest'||s.operation==='lampGreen'?'Остановить':'Выключить'):'Включить с ПК';
  power.disabled=s.operation==='lampRestore'||(!s.running&&(s.pending?(!connected()||p!==dev.profile||busy||driver):inactive));
- for(const button of [test,green]){button.hidden=locked;button.disabled=inactive||locked}
- if(s.pending)note.textContent=`Подключите ту же мышь и выберите профиль ${p}. PRO сравнит палитру с последним переданным цветом перед восстановлением.`;
+ const legacy=$('#legacyFade'),offer=fadeMode574()&&!locked,fold=offer&&!showLegacyFade;
+ legacy.hidden=!offer; legacy.disabled=!!hs573||!!busy;
+ legacy.setAttribute('aria-expanded',String(offer&&showLegacyFade));
+ legacy.textContent=fold?'Другие прошивки · LED-A':'Скрыть LED-A';
+ power.hidden=fold;
+ for(const button of [test,green]){button.hidden=locked||fold;button.disabled=inactive||locked||fold}
+ restart.closest('label').hidden=fold;
+ $('#lampHead55').textContent=fold?'Индикатор HS2 Fade':'Управление с ПК';
+ if(fold&&!s.problem&&!s.message&&supported&&!driver)$('#lampState55').textContent='Автономно · управление с ПК выключено';
+ if(fold)note.textContent='Выберите цвет и нажмите кнопку с процентом выше. Для полной проверки нажмите «Показать разряд на мыши». Режим LED-A для HS2 Fade не нужен.';
+ else if(s.pending)note.textContent=`Подключите ту же мышь и выберите профиль ${p}. PRO сравнит палитру с последним переданным цветом перед восстановлением.`;
  else if(s.running&&s.operation==='lampGreen')note.textContent='Смотрите на индикатор у колеса. Проверьте, горит ли зелёный все 6 секунд или только вспыхивает. Не нажимайте DPI.';
  else if(s.running)note.textContent=s.operation==='lampTest'?'На мыши по очереди загорятся пять оттенков и мигнёт красный свет.':'Работает в трее. Перед сменой профиля или отключением мыши выключите индикацию.';
- else note.textContent='Для постоянного света нужен Dorsal Patch A. После включения R5 может потребоваться нажатие DPI.';
+ else note.textContent='HS2 сама показывает заряд. Для проверки используйте «Показать разряд на мыши» вверху. Управление с ПК и тесты LED-A предназначены для других прошивок.';
  if(s.running&&s.operation==='lampOn'&&hasColor)note.textContent='При 5% и ниже мышь мигает красным. Перед сменой профиля или отключением R5 нажмите «Выключить».';
  
 }
 function lampRequest55(op){
+ if(hs573)return;
  if(lamp55.running){post('lampStop');return}
  if(busy||driver||!connected())return;
  if(lamp55.pending){
@@ -532,14 +618,15 @@ function lampRequest55(op){
  const detail=green?'PRO передаст чистый зелёный #00FF00 на 6 секунд. Посмотрите на саму мышь. Отметьте, горит ли зелёный всё время, только вспыхивает или свет не появляется. Не нажимайте DPI и не меняйте профиль.':
     test?'Мышь покажет пять уровней заряда и четыре красные вспышки. Тест длится около 8 секунд.':
     (prefs.blueLamp?'От синего через фиолетовый к красному. ':'По сохранённой палитре PRO. ')+'При 5% и ниже мышь мигает красным.';
- ask(green?'Проверить зелёный на мыши?':test?'Проверить LED на мыши?':'Включить индикацию на мыши?',
+ ask(green?'Проверить зелёный на мыши?':test?'Проверить LED на мыши?':'Включить управление с ПК?',
     `<p>${detail}</p>
     ${!test&&prefs.rememberLamp?'<p>При следующем запуске PRO включит индикацию, если профиль и исходные цвета DPI совпадут.</p>':''}
-    <p>PRO временно заменит шесть цветов DPI профиля ${num()}. Чувствительность и кнопки сохранятся. Автосмена профилей приостановится.</p>
+    <p><b>Если установлена HS2, нажмите «Отмена» и выберите «Показать разряд на мыши» вверху.</b> Этот режим блокирует проверку HS2.</p><p>PRO временно заменит шесть цветов DPI профиля ${num()}. Чувствительность и кнопки сохранятся. Автосмена профилей приостановится.</p>
     <p>${test?'После теста':'При выключении режима или выходе'} PRO вернёт исходные цвета и проверит их. Оставьте мышь на связи. При обрыве связи копия останется на ПК.</p>`,
     test?'Начать тест':'Включить LED',()=>{stopPreview51(true);showCharge51();post(op)});
 }
 document.addEventListener('click',e=>{
+ if(e.target.id==='legacyFade'&&!hs573&&fadeMode574()&&!lamp55.running&&!lamp55.pending){showLegacyFade=!showLegacyFade;paintLamp55();return}
  if(e.target.id==='lampTest55')lampRequest55('lampTest');
  if(e.target.id==='lampGreen572')lampRequest55('lampGreen');
  if(e.target.id==='lampPower55')lampRequest55(lamp55.pending?'lampRestore':'lampOn');
@@ -566,6 +653,7 @@ function lampMessage55(s){
     render();
  }
  if(!s.running&&old.running){
+    showLegacyFade=false;
     ledStopping571=false;
     ledRefresh571=!s.problem&&!s.pending;
     if(page==='receiver')rxScanQueued=ledRefresh571;
@@ -581,3 +669,146 @@ function lampReading55(d){
  else {chromeUI();if(page==='battery'&&$('.chargeStage51'))showCharge51()}
 }
 
+
+// Physical HS2 preview. Only the explicit confirmation below sends a request.
+// Live telemetry stays in dev. Preview frames never replace the real battery value.
+let hs573=null,hsClock573=0,hsReceipt573=null;
+function hsBlock573(){
+ if(!native||!connected()||!dev.ok)return 'Подключите R5 с HS2 через приёмник 2,4 ГГц.';
+ if(dev.wired!==false||dev.charging)return 'Отсоедините кабель от мыши и выберите 2,4 ГГц.';
+ if(dev.mouseFw!=='00.00.12.00'||dev.dpiColors?.length!==6||liveCharge51()==null)return 'Нужна R5 с HS2. Обновите показания мыши.';
+ if(liveCharge51()<=15)return 'Для проверки нужен фактический заряд выше 15%. Выбрать для показа можно любой процент.';
+ if(driver)return 'Закройте DriverCore и обновите показания.';
+ if(lamp55.pending)return 'Сначала верните исходные цвета DPI в блоке «Управление с ПК».';
+ if(lamp55.running||ledRefresh571||ledStopping571)return 'В блоке «Управление с ПК» нажмите «Выключить». Дождитесь возврата цветов DPI.';
+ if(!prefs.blueLamp)return 'Для проверки HS2 выберите внизу палитру «R5 · Синий → фиолетовый → красный».';
+ if(edits()||macroDirty()||sideDirty()||$('#palStatus53')?.textContent)return 'Сначала сохраните или отмените правки.';
+ if(busy||test.active||storeProgress||recSession||macroTask||sideTask||rxWaiting||pulseLast?.active||pulsePending)return 'Дождитесь завершения текущей операции.';
+ if(previewFrame51)return 'Остановите просмотр разряда, чтобы проверить выбранный цвет на R5.';
+ return '';
+}
+function hsTime573(){
+ const clock=$('#hsTime573');
+ if(!clock)return;
+ const left=hs573?.deadline?Math.max(0,Math.ceil((hs573.deadline-performance.now())/1000)):0;
+ clock.textContent=hs573?.phase==='waiting'&&!hs573.cancelled&&left>0?left+' с':'';
+}
+function paintHS573(){
+ const action=$('#hsActions573');
+ if(!action)return;
+ const s=hs573,active=!!s;
+ const reason=active?'':hsBlock573();
+ for(const mode of $$('[data-hs-mode]'))mode.disabled=!!(active||busy||ledOwnsDevice571()||$('#palStatus53')?.textContent);
+ for(const button of [$('#hsShow573'),$('#hsScale573')]){
+    button.disabled=active||!!reason;
+    button.title=reason;
+ }
+ action.hidden=active;
+ $('#hsHint573').hidden=active;
+ const h=$('#hsHint573'),current=chargePreview51??liveCharge51();
+ const sample=$('#hsPercent573');
+ if(sample)sample.textContent=current==null?'Показать цвет на мыши':'Показать '+Math.round(current)+'% на мыши';
+ let hint='HS2 · Дождитесь надписи «Нажмите DPI» и нажмите нижнюю кнопку один раз. Показ длится 3 секунды.';
+ if(chargePreview51!=null)hint='Выбрано '+Math.round(chargePreview51)+'%. Для одного цвета нажмите «Показать '+Math.round(chargePreview51)+'% на мыши». Для всех цветов выберите «Показать разряд на мыши».';
+ if(hsReceipt573&&hsReceipt573.slot===num()&&performance.now()<hsReceipt573.until&&chargePreview51==null)hint=hsReceipt573.message;
+ if(previewFrame51)hint='Сейчас идёт анимация только на экране. Нажмите «Остановить», затем «Показать разряд на мыши».';
+ h.textContent=previewFrame51?hint:reason||hint;
+ $('#hsPlay573').hidden=!active;
+ $('#chargeDemo51').disabled=active;
+ $('#sweep51').disabled=active;
+ $('#actual51').disabled=active||chargePreview51==null;
+ $('aside').inert=active;
+ for(const node of $$('#main > .battery > :not(.chargeStage51)'))node.inert=active;
+ const refresh=$('#windowTools [data-a="refresh"]');
+ if(refresh)refresh.disabled=!!(active||busy||test.active||lamp55.running);
+ if(!active)return;
+ const phase=s.cancelled&&s.phase!=='restore'?'stopping':s.phase;
+ const titles={prepare:'Проверяем настройки…',waiting:'Нажмите DPI снизу один раз',show:'Смотрите на индикатор R5',restore:'Возвращаем настройки…',stopping:'Останавливаем тест…'};
+ const detail={prepare:'Дождитесь приглашения. Пока не нажимайте DPI.',waiting:'На запуск есть 120 секунд. Показ длится около 3 секунд.',show:'Больше не нажимайте DPI. Дождитесь окончания показа.',restore:'Оставьте мышь на связи до завершения сверки.',stopping:'Не нажимайте кнопки и оставьте мышь на связи.'};
+ const title=$('#hsState573'),text=$('#hsText573');
+ if(title.textContent!==titles[phase])title.textContent=titles[phase];
+ const msg=phase==='waiting'?'Смотрите на колесо. Показ начнётся сразу после нажатия. Больше не нажимайте DPI.':(phase==='stopping'?'':s.message)||detail[phase];
+ if(text.textContent!==msg)text.textContent=msg;
+ const stop=$('#hsStop573');
+ stop.disabled=phase==='restore'||s.cancelled;
+ stop.textContent=phase==='show'?'Остановить':'Отменить';
+ hsTime573();
+}
+function requestHS573(scale){
+ if(hs573||confirmFn||page!=='battery')return;
+ const reason=hsBlock573();
+ if(reason)return toast(reason,true);
+ const percent=scale?-1:Math.round(chargePreview51??liveCharge51());
+ if(!Number.isInteger(percent)||percent< -1||percent>100)return;
+ const profile=num(),snapshot=JSON.stringify([dev.stage,dev.dpi,dev.dpiColors,dev.buttons]),fade=fadeMode574();
+ const goal=scale?'Синий при 100%, фиолетовый при 50%, затем красные вспышки при 5%.':
+    'Уровень '+percent+'% · '+(percent<=5?'красные вспышки':hex57(calibrated57(percent)))+'.';
+ ask(scale?'Показать разряд на мыши?':'Показать '+percent+'% на мыши?',
+    '<div class="hsConfirm573"><p><b>'+goal+'</b> Заряд аккумулятора останется прежним.</p>'+
+    '<p>Палитра '+(fade?'HS2 Fade':'HS2')+'. Для проверки нужна R5 с HS2 или HS2 Fade в режиме 2,4 ГГц. Тест не меняет прошивку.</p>'+
+    '<p><b>Пока не нажимайте DPI.</b> Сначала нажмите «Начать». Когда появится надпись «Нажмите DPI снизу один раз», нажмите эту кнопку и смотрите на огонёк 3 секунды. На запуск есть 2 минуты.</p>'+
+    '<p>Ступень и цвета DPI временно изменятся. PRO вернёт их после проверки. До окончания не переключайте профиль и не отключайте мышь.</p></div>',
+    'Начать · HS2 установлена',()=>{
+      if(hs573)return;
+      const blocked=hsBlock573();
+      if(blocked||page!=='battery'||profile!==num()||fadeMode574()!==fade||snapshot!==JSON.stringify([dev.stage,dev.dpi,dev.dpiColors,dev.buttons]))
+         return toast(blocked||'Данные изменились. Проверьте профиль и начните заново.',true);
+      stopPreview51(true);
+      clearTimeout(timer);$('#toast').className='';
+      if(percent>=0)chargePreview51=percent;
+      hsReceipt573=null;hs573={phase:'prepare',percent,cancelled:false,rgb:-1,deadline:0,message:''};
+      showCharge51();paintLamp55();
+      $('.chargeStage51').scrollIntoView({block:'nearest'});
+      $('#hsStop573').focus({preventScroll:true});
+      post('hsPreview',{percent});
+    });
+}
+function stopHS573(){
+ if(!hs573||hs573.cancelled||hs573.phase==='restore')return;
+ hs573.cancelled=true;
+ clearInterval(hsClock573);hsClock573=0;
+ paintHS573();post('hsPreviewStop');
+}
+function hsReply573(d){
+ const s=hs573;
+ if(!s||!d||!['waiting','show','restore','done','error'].includes(d.phase))return;
+ const msg=typeof d.message==='string'?d.message:'';
+ if(d.phase==='done'||d.phase==='error'){
+   clearInterval(hsClock573);hsClock573=0;
+     const retry=d.phase==='error'&&s.phase==='prepare'&&!s.cancelled&&s.percent>=0&&/ступен|DPI измени/i.test(msg);
+     hs573=null;stopPreview51(true);
+     if(retry)chargePreview51=s.percent;
+     if(d.phase==='done')hsReceipt573={slot:num(),until:performance.now()+15000,message:
+       (s.percent===-1?'R5 подтвердила 100%, 50% и две красные вспышки. ':'R5 подтвердила тест '+s.percent+'%. ')+'Исходные цвета и ступень DPI восстановлены.'};
+   showCharge51();paintLamp55();
+   toast(msg||(d.phase==='error'?'Ошибка проверки. Сверьте настройки DPI.':'Проверка завершена.'),d.phase==='error');
+   return;
+ }
+ if((s.cancelled||s.phase==='restore')&&d.phase!=='restore')return;
+ if(d.phase==='waiting'&&s.phase==='show')return;
+ s.phase=d.phase;s.message=msg;
+ if(d.phase==='waiting'){
+   if(!s.deadline){
+      s.deadline=performance.now()+120000;
+      hsClock573=setInterval(hsTime573,500);
+   }
+ }else{
+   clearInterval(hsClock573);hsClock573=0;
+   if(d.phase==='show'){
+      s.rgb=Number.isInteger(d.rgb)&&d.rgb>=0&&d.rgb<=0xffffff?d.rgb:-1;
+      chargePreview51=Number.isInteger(d.percent)&&d.percent>=0&&d.percent<=100?d.percent:
+        s.percent>=0?s.percent:s.rgb===0x0000ff?100:(s.rgb===0x8000ff||s.rgb===0x370069)?50:s.rgb<0?null:5;
+   }else stopPreview51(true);
+ }
+ showCharge51();
+}
+document.addEventListener('click',e=>{
+ const id=e.target.closest('button')?.id;
+ if(id==='hsShow573'||id==='hsScale573')requestHS573(id==='hsScale573');
+ if(id==='hsStop573')stopHS573();
+});
+document.addEventListener('keydown',e=>{
+ if(hs573&&e.key==='Escape'){
+   e.preventDefault();e.stopImmediatePropagation();stopHS573();
+ }
+},true);

@@ -12,22 +12,15 @@ using Microsoft.Win32.SafeHandles;
 internal static class MouseUpdate
 {
     internal const int Base = 0x27000, Size = 0x4931c - Base;
-    const string HS2 = "dd246e6d275f33c8e4ab0fd027c17a80cbd9db2d7703db1c0ddc55ea28cf8948";
+    const string HS2 = "51f346d3581a0b7f719388e148c2a327f3d5f11068dd8071fcd594eec211f381";
     const string OEM = "26f4499f5bb7b3de77539be59f5a5cc900bc5f93df7ada1894066de1ea617540";
-    const string AppStream = "4715cbee0a23ff18a460fdef029b1226ff3178e146010d99efc06ad40b330353";
+    const string AppStream = "2c07d1334e952ed090b05359c49cad63ed20cca89572cce63b13368fdf13e889";
     const string StockStream = "2658fc95f4f8dc6cd2ee12ac526ebdc981b61354d84442b9804423fac8e8d77b";
 
     internal static string Hash(byte[] bytes) {
         using (var s = SHA256.Create()) return BitConverter.ToString(s.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
     }
     static void Require(bool ok, string error) { if (!ok) throw new InvalidDataException(error); }
-    static byte[] Resource(string name) {
-        using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
-        using (var b = new MemoryStream()) {
-            Require(s != null && s.Length==Size,"Встроенный образ недоступен.");
-            s.CopyTo(b); return b.ToArray();
-        }
-    }
     internal static void Verify(byte[] stock, byte[] hs) {
         Require(stock.Length==Size && hs.Length==Size && Hash(stock)==OEM && Hash(hs)==HS2,
                 "Контрольная сумма образа не совпала. Запись заблокирована.");
@@ -35,10 +28,10 @@ internal static class MouseUpdate
         for(int i=0;i<Size;i++) if(stock[i]!=hs[i]) {
             int a=Base+i;
             Require((a>=0x34fc8 && a<0x3508c) || (a>=0x350e4 && a<0x35152) ||
-                    (a>=0x3c2e8 && a<0x3c31a),"Изменения вне областей HS2.");
+                    (a>=0x3c2e8 && a<0x3c31a),"Изменения вне областей HS2 Fade.");
             n++;
         }
-        Require(n==322 && BitConverter.ToUInt32(hs,0x47e98-Base)==0x000c0000,"Неизвестная версия HS2.");
+        Require(n==319 && BitConverter.ToUInt32(hs,0x47e98-Base)==0x000c0000,"Неизвестная версия HS2 Fade.");
     }
     // All reports include the zero report ID. Never accept a file or address from the UI.
     static byte[] Packet(byte cmd, int addr=0, byte[] image=null) {
@@ -65,8 +58,9 @@ internal static class MouseUpdate
         internal readonly byte[] Enter=Packet(0), Version=Packet(0x80), Erase=Packet(1), Exit=Packet(4);
         internal readonly byte[][] Write, Check;
         internal readonly bool IsStock;
-        internal Plan(bool stock) {
-            byte[] original=Resource("oem.bin"), custom=Resource("hs2.bin");
+        internal Plan(bool stock,FirmwareSource source) {
+            Require(source!=null,"Сначала подготовьте прошивку.");
+            byte[] original=source.Stock, custom=source.Fade;
             Verify(original,custom); IsStock=stock;
             byte[] image=stock?original:custom;
             Write=Enumerable.Range(0,4377).Select(i=>Packet(2,Base+i*32,image)).ToArray();
@@ -169,9 +163,10 @@ internal static class MouseUpdate
         if(SetThreadExecutionState(0x80000001)==0)throw new IOException("Не удалось заблокировать переход ПК в сон.");
         try {
             progress(1,"Сверка с резервной копией перед записью…");
-            R5Check.Compare(backup); R5Check.CheckReady(); plan.Validate();
+            plan.Validate();
             Require(endpoint==R5Check.TransportPath(0x46),"Подключение R5 изменилось. Нужна новая проверка.");
-            using(var app=new Channel(endpoint))app.Send(plan.Enter);
+            using(var app=new Channel(endpoint))
+                R5Check.EnterBoot(backup,endpoint,()=>app.Send(plan.Enter));
             progress(3,"Ожидание загрузчика R5    ·    Не отсоединяйте кабель");
             Thread.Sleep(500);
             using(var bl=AwaitDevice(0xb046))

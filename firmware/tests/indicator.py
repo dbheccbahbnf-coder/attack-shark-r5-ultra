@@ -36,10 +36,11 @@ def run_tests(app):
         return u.mem_read(PH,1)[0],struct.unpack('<H',bytes(u.mem_read(T,2)))[0]
     def color(p):
         if p>100:return (0,0,0)
-        if p>=95:return (0,0,255)
-        if p<=15:return (255,0,0)
-        if p>=50:return ((128*(95-p)+22)//45,0,255)
-        return (128+(127*(50-p)+17)//35,0,(255*(p-15)+17)//35)
+        if p<=5:return (255,0,0)
+        # Separate reference in real-number notation including nearest-integer rounding.
+        total=round(77+(255-77)*(p-6)/94)
+        red=min(total,round(94*(100-p)/85))
+        return red,0,total-red
     regs=[globals()['UC_ARM_REG_R'+str(i)] for i in range(4,13)]
     for i,r in enumerate(regs):u.reg_write(r,0x12345670+i)
     n=0

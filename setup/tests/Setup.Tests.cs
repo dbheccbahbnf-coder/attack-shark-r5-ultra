@@ -2,10 +2,12 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 
 // No HID or UI actions. Simulated replies, staging folder and placeholder shortcuts only.
 internal static class SetupTests {
     static int checks;
+    static FirmwareSource source;
     static void Check(bool state, string msg) {
         if(!state)throw new Exception(msg);
         checks++;
@@ -40,7 +42,7 @@ internal static class SetupTests {
         throw new Exception("Expected refusal");
     }
     static void TestTransport(bool stock){
-        var plan=new MouseUpdate.Plan(stock);
+        var plan=new MouseUpdate.Plan(stock,source);
         Action<Fake> run=f=>MouseUpdate.ProgramBoot(f,plan,x=>{},(p,s)=>{},()=>{});
         var good=new Fake{Busy=3};
         run(good);
@@ -54,20 +56,57 @@ internal static class SetupTests {
         foreach(var failed in new[]{new Fake{Fault=true},new Fake{Stale=true}}){
             Reject(()=>run(failed));Check(failed.Restarts==0 && failed.Checks==0,"bad ack accepted");
         }
+        var original=plan.Write[1];
+        plan.Write[1]=plan.Write[0];
+        var duplicate=new Fake();
+        Reject(()=>run(duplicate));Check(duplicate.Erases==0,"duplicate packet");
+        plan.Write[1]=original;
         plan.Write[0][12]^=1;
         var corrupt=new Fake();
         Reject(()=>run(corrupt));Check(corrupt.Erases==0,"corrupt plan");
     }
-    [STAThread] static void Main(){
+    static void CheckHex(string path,string temp,byte[] expected){
+        byte[] raw=File.ReadAllBytes(path);
+        int fetches=0;
+        Func<Task<byte[]>> download=()=>{fetches++;return Task.FromResult(raw);};
+        Func<FirmwareSource> prepare=()=>FirmwareSource.Prepare(temp,download).GetAwaiter().GetResult();
+        Check(prepare().Fade.SequenceEqual(expected) && fetches==1,"downloaded HEX");
+        var local=Path.Combine(temp,FirmwareSource.LocalName);
+        File.WriteAllBytes(local,raw);
+        Check(prepare().Fade.SequenceEqual(expected) && fetches==1,"offline HEX");
+        raw[300]^=1;
+        File.WriteAllBytes(local,raw);
+        Reject(()=>prepare());
+        File.WriteAllBytes(local,new byte[0]);
+        Reject(()=>prepare());
+        Check(fetches==1,"invalid local HEX fell back to internet");
+        File.Delete(local);
+        Reject(()=>prepare());
+        Check(fetches==2,"corrupted download");
+    }
+    [STAThread] static void Main(string[] args){
         try{
             ProInstall.Verify();
+            var stock=File.ReadAllBytes(args[0]);
+            var expected=File.ReadAllBytes(args[1]);
+            var delta=FirmwareSource.Changes();
+            source=FirmwareSource.Apply(stock,delta);
+            Check(source.Fade.SequenceEqual(expected),"changed bytes");
+            Check(!Assembly.GetExecutingAssembly().GetManifestResourceNames().Any(n=>n.EndsWith(".bin")||n.EndsWith(".hex")),"unexpected full firmware");
+            Reject(()=>FirmwareSource.Apply(stock,null));
+            Reject(()=>FirmwareSource.Apply(stock,delta.Skip(1).ToArray()));
+            var bad=(byte[])delta.Clone();
+            Array.Copy(delta,0,bad,5,4);
+            Reject(()=>FirmwareSource.Apply(stock,bad));
+            bad=(byte[])delta.Clone();bad[4]^=1;
+            Reject(()=>FirmwareSource.Apply(stock,bad));
+            var other=(byte[])stock.Clone();other[200]^=1;
+            Reject(()=>FirmwareSource.Apply(other,delta));
+            Reject(()=>MouseUpdate.Verify(expected,expected));
             TestTransport(true);TestTransport(false);
-            byte[] data;
-            using(var src=Assembly.GetExecutingAssembly().GetManifestResourceStream("hs2.bin"))
-            using(var ms=new MemoryStream()){src.CopyTo(ms);data=ms.ToArray();}
-            Reject(()=>MouseUpdate.Verify(data,data));
             var temp=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Sandbox-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(temp);
+            if(args.Length>2 && !string.IsNullOrWhiteSpace(args[2]))CheckHex(args[2],temp,expected);
             var t=new ProInstall.Target(Path.Combine(temp,"APP"),Path.Combine(temp,"start.lnk"),Path.Combine(temp,"desktop.lnk"),
                 (file,exe)=>File.WriteAllText(file,exe));
             ProInstall.InstallTo(t,true);

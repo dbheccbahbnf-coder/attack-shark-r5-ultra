@@ -10,8 +10,8 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
 [assembly:AssemblyTitle("R5 Meter · Тест повторов")]
-[assembly:AssemblyVersion("5.7.2.0")]
-[assembly:AssemblyFileVersion("5.7.2.0")]
+[assembly:AssemblyVersion("5.7.3.0")]
+[assembly:AssemblyFileVersion("5.7.3.0")]
 // Standalone reader. This target links neither MouseHardware nor MacroMemory.
 internal sealed class MeterWindow:Form {
     [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr value);
@@ -31,7 +31,7 @@ internal sealed class MeterWindow:Form {
         web.CoreWebView2.PostWebMessageAsJson(json.Serialize(status));
     }
     MeterWindow(){
-        Text="R5 ULTRA  /  Тест повторов  5.7.2";
+        Text="R5 ULTRA  /  Тест повторов  5.7.3";
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition=FormStartPosition.CenterScreen;
         AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;

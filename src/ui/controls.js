@@ -34,7 +34,7 @@ function layerTabs(){
 function layerIntro(){
  const source=fnSources(),change=source.some(k=>drawer.buttons?.[k]==='fn');
  const tagged=source.filter(k=>binding(k,1)==='off');
- if(tagged.length)return `<div class="layerInfo"><div class="between"><b>HYPERSHIFT</b><small>${edits()?'Черновик':'Fn + Отключить'}</small></div><p>${esc(tagged.map(k=>mapNames40[k]).join(', '))} · в HS1 нажатие переключает слои. На штатной прошивке и Dorsal A удерживайте Fn.</p></div>`;
+ if(tagged.length)return `<div class="layerInfo"><div class="between"><b>HYPERSHIFT</b><small>${edits()?'Черновик':'Fn + Отключить'}</small></div><p>${esc(tagged.map(k=>mapNames40[k]).join(', '))} · в HS1 и HS2 нажатие переключает слои. На штатной прошивке и Dorsal A удерживайте Fn.</p></div>`;
  const info=source.length?'Удерживайте '+source.map(k=>'«'+mapNames40[k]+'»').join(' или ')+', затем нажмите нужную кнопку или прокрутите колесо.':'Назначьте Fn на основном слое. Она заменит обычное нажатие выбранной кнопки.';
  return `<div class="layerInfo"><div class="between"><b>HYPER SHIFT</b><small>${fnReady()?source.length?change?'Черновик':'Fn назначена':'Fn не назначена':'Нет данных Fn'}</small></div>
  <p>${fnReady()?info:'Второй слой не прочитан. Обновите показания мыши.'}</p>
@@ -364,7 +364,7 @@ function buttons(){
  }
  const pick=pickingSlot||isMacro;
  const tagged=hasFn&&binding(key,0)==='fn'&&binding(key,1)==='off';
- const intro=physical(key)&&hasFn?(tagged?'Назначено Fn + Отключить. Переключение доступно только с HS1.':v==='fn'?'Кнопка включает слой Fn на время удержания. Её обычный клик будет заменён.':
+ const intro=physical(key)&&hasFn?(tagged?'Назначено Fn + Отключить. Переключение доступно только с HS1 или HS2.':v==='fn'?'Кнопка включает слой Fn на время удержания. Её обычный клик будет заменён.':
      v==='profileNext'||v==='profilePrev'?'Кнопка переключает профиль по кругу. Для перехода между двумя профилями откройте «Пара профилей». '+(prefs.auto?'Автопереключение по EXE может сменить профиль.':''):
      v==='rateNext'?'Цикл частот от 125 до 8000 Гц рассчитан на приёмник 2,4 ГГц. Поведение зависит от подключения.':''):'';
  const note=hasFn?'Fn и циклы профилей и частот проверены в эмуляторе. Проверьте срабатывание на мыши после записи.':'ЛКМ и ПКМ защищены. Слой Fn доступен на прошивке 00.00.12.00 при успешном чтении.';
@@ -378,7 +378,7 @@ function buttons(){
  <section class="panel stack mapEditor">
  <div class="between wrap">${heading('edit','Назначения')}${hasFn?btn('flipLayer',buttonLayer?'Основной слой':'Слой Fn','next','link',!!sideTask||sideWait()):''}</div>
  ${activeKey40(key)}
- ${locked?tagged?'<p>Назначено Fn + Отключить. Для возврата к удержанию на HS1 откройте «Hypershift одним нажатием».</p>':`<p>Эта кнопка включает Fn. Удерживайте её и нажимайте другие кнопки. Чтобы заменить саму Fn, откройте основной слой.</p>`:`
+ ${locked?tagged?'<p>Назначено Fn + Отключить. Для возврата к удержанию на HS1 или HS2 откройте «Hypershift одним нажатием».</p>':`<p>Эта кнопка включает Fn. Удерживайте её и нажимайте другие кнопки. Чтобы заменить саму Fn, откройте основной слой.</p>`:`
  <label class="control"><b>Действие</b>${select('bind',{...(!v?{none:'Нет данных'}:custom?{custom:'Оставить как есть'}:{}),...choices,...allowed},pick?'macro':lock?'lock':combo?'key':v,!v||!!macroTask)}</label>
  ${pick?layerMacro(v):''}
  ${lock?`<label class="row between">Фиксированный DPI<input aria-label="Фиксация DPI" id="lockDpi" min="50" max="42000" step="50" type="number" value="${v.split(':')[1]}"></label>`:''}
@@ -499,7 +499,7 @@ function apply(hs=null){
  const hints=[];
  const pending=Object.values(patch.buttons||{}).concat(Object.values(patch.fnButtons||{}));
  const justFn=Object.keys(patch.buttons||{}).filter(k=>patch.buttons[k]==='fn');
- if(hs)hints.push((hsPair572(hs.key)?'Возврат к удержанию Fn. ':'Подготовлено Fn + Отключить. ')+'Настраивается только «'+mapNames40[hs.key]+'». PRO не устанавливает и не проверяет прошивку HS1.');
+ if(hs)hints.push((hsPair572(hs.key)?'Возврат к удержанию Fn. ':'Подготовлено Fn + Отключить. ')+'Настраивается только «'+mapNames40[hs.key]+'». PRO не устанавливает и не проверяет HS1 или HS2.');
  if(!hs&&justFn.length)hints.push('Fn заменит обычное нажатие '+justFn.map(k=>'«'+mapNames40[k]+'»').join(', ')+'.');
  if(!hs&&!fnSources().length&&(patch.fnButtons||Object.keys(patch.buttons||{}).some(k=>dev.buttons[k]==='fn')))hints.push('Без назначенной кнопки Fn второй слой недоступен.');
  if(pending.some(v=>v==='profileNext'||v==='profilePrev'))hints.push('Для полного цикла назначьте кнопку во всех трёх профилях.'+(prefs.auto?' Правила по EXE могут сменить профиль.':''));
