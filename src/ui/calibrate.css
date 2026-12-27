@@ -1,0 +1,82 @@
+.calibrate{font-variant-numeric:tabular-nums;--gap:clamp(12px,1.35vw,22px)}
+.calTabs{background:#16191d;padding:5px;border:1px solid var(--line);border-radius:12px}
+.calTabs button{background:transparent;color:#aab3be;border:1px solid transparent;min-height:40px}
+.calTabs button.active,.calChoices .active{color:var(--lime);background:#c0fa4810;border-color:#c0fa483d}
+.calHead{font-size:13px;color:#b5beca;margin:0 3px;flex-wrap:wrap}
+.calGrid{display:grid;grid-template-columns:minmax(0,1.34fr) minmax(295px,1fr);gap:var(--gap);align-items:start}
+.calGrid .panel{padding:clamp(16px,1.7vw,27px)}
+.calGrid p{font-size:13px;line-height:1.55;margin-top:12px}
+.calGuide{background:linear-gradient(125deg,#1d2226,#15181e)}
+.calAxis,.calChoices{margin-top:19px}
+.calAxis button{font-size:13px;min-height:38px}
+.calChoices{display:grid;gap:8px}
+.calChoices button{white-space:normal;text-align:left;justify-content:flex-start;padding:12px 14px}
+.calControls{margin-top:14px;gap:6px}
+.calControls button{font-size:13px;padding:8px 11px}
+#calLive,.calLod{display:flex;flex-direction:column;justify-content:center;min-height:155px;border:1px solid #32373d;border-radius:12px;background:#111419;padding:16px 18px;margin-top:18px}
+#calLive.recording{border-color:#a6d74f;background:linear-gradient(105deg,#191f12,#101415)}
+.calMeasure,.calLod strong{display:flex;align-items:center;color:var(--lime);gap:8px}
+.calMeasure b,.calLod strong{font:800 26px/1.35 var(--display)}
+.calLod{background:radial-gradient(ellipse at 80% 130%,#32442b,#111419 68%);min-height:120px;gap:8px}
+.calLod span,.calRead,.calCounter span,.calStats span{font-size:13px;color:#aab2bd}
+.calMarks{height:20px;margin:12px 2px 6px;background:repeating-linear-gradient(90deg,#9aa894 0 1px,transparent 1px 5%) left bottom/100% 10px no-repeat,repeating-linear-gradient(90deg,#c0fa48 0 1px,transparent 1px 25%);border-right:1px solid var(--lime);border-bottom:1px solid #4d5545}
+.calRead{margin-top:13px;border-top:1px solid #ffffff14;padding-top:10px}
+.calRead b,.calStats b{color:#e6eaf0}
+.calCounter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.calCounter>div{display:grid;gap:4px;text-align:center;padding:15px 3px}
+.calCounter>div+div{border-left:1px solid var(--line)}
+.calCounter b{font:800 24px/1.4 var(--display);color:var(--lime)}
+#calLive .chart{height:135px;margin:3px 0}
+.calTable,.calStats{margin-top:13px}
+.calTable td,.calTable th{padding:8px 5px}
+.calStats .between{padding:10px 0;gap:8px;flex-wrap:wrap;font-size:13px;border-bottom:1px solid var(--line)}
+.calPlan{padding:12px 14px;border:1px solid #30373f;background:#12161a;border-radius:9px;margin-top:14px}
+.calPlan p{margin:0;color:#c5cdd7}
+.calPlan button{margin-top:12px;width:100%;font-size:13px;color:var(--lime)}
+.calFoot{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:12px;padding:0 3px}
+@media(max-width:1110px){.calTabs button{padding:6px;font-size:12px;gap:6px}.calGrid{grid-template-columns:minmax(0,1.25fr) minmax(274px,1fr)}.calGrid h2{font-size:16px}.calGrid .calControls{justify-content:flex-end}.calControls>span{margin-right:auto}.calCounter small{font-size:11px}}
+@media(max-width:930px){.calAxis button{font-size:11.5px}.calGrid p,.calTable td,.calTable th,.calStats span,.calStats .between{font-size:12px}.calTabs button{font-size:12px}.calTabs svg{display:none}.calGrid .calTable td,.calGrid .calTable th{padding-inline:3px}}
+@media(max-width:725px){.calGrid{grid-template-columns:minmax(0,1fr)}.calTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-height:700px){.calGrid .panel{padding:13px}.calGrid p{margin-top:8px}.calPlan p{margin-top:0}.calGuide #calLive{min-height:126px;margin-top:10px;padding:12px}.calAxis,.calControls,.calTable,.calStats{margin-top:10px}.calTabs button{min-height:33px}}
+/* Session-only Raw Input comparison */
+.calInstructions {display:grid;gap:8px;margin-top:14px;padding:12px 14px;background:#11161a;border:1px solid #343e43;border-radius:10px;font-size:13px}
+.calInstructions .between {gap:8px}
+.calInstructions .mini {flex-wrap:wrap}
+.calInstructions span {font-size:12px;color:#aab5c2;line-height:1.5}
+.calInstructions button {font-size:12.5px;min-height:31px;padding:5px 11px}
+.calInstructions button:enabled:hover {color:var(--lime);border-color:#9bbf65}
+.calViews {margin:14px 0 0;padding:3px}
+.calViews button {font-size:12px;min-height:30px;padding:5px 6px;white-space:normal}
+.calPairTable {margin-top:11px;--calBlue:#86c4fb}
+.calPairRow {display:grid;grid-template-columns:minmax(0,1.43fr) repeat(2,minmax(0,1fr));align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #32373d;font-size:13px;text-align:right}
+.calPairRow>span {text-align:left;color:#b5bfcb;font-size:12.5px;line-height:1.3}
+.calPairRow>div {min-width:0;font-weight:600}
+.calPairRow i {display:block;margin-top:6px;overflow:hidden;height:4px;background:#333c42;border-radius:3px}
+.calPairRow em {display:block;height:100%;border-radius:3px;background:var(--calBlue);transform-origin:left}
+.calPairRow>div:last-child em {background:var(--lime)}
+.calColumn b {color:var(--calBlue)}
+.calColumn:last-child b {color:var(--lime)}
+.calColumn small {display:block;color:#a9b5c3;font-weight:400;margin-top:4px;font-size:11px;line-height:1.3}
+.calSummary p.calAdvice {font-size:12.5px;margin:12px 0 0;color:#c0cbd8}
+.calPairFooter {margin-top:12px;gap:5px;flex-wrap:wrap}
+.calPairFooter button {padding:2px 0;min-height:26px;font-size:12px}
+.calPairFooter button:last-child {color:#b4bfcb}
+.calTimer {font-size:13px;margin:1px 0 9px;gap:12px}
+.calTimer b {min-width:43px;text-align:right;color:var(--lime)}
+.calTimer progress {height:7px;flex:1;min-width:30px;width:auto;accent-color:var(--lime)}
+#calText {width:100%;resize:vertical;color:#e5edf8;background:#11161a;border-radius:7px;padding:8px;border:1px solid #454d56}
+@media(prefers-reduced-motion:no-preference){
+ .calPairRow em {animation:calExtend .28s ease-out}
+ @keyframes calExtend {from{transform:scaleX(0)}to{transform:scaleX(1)}}
+}
+@media(max-width:1110px){
+ .calPairRow {font-size:12px;gap:5px;padding:8px 0}
+ .calPairRow>span,.calSummary p.calAdvice {font-size:12px}
+ .calInstructions {padding:9px}
+ .calViews button {font-size:11.5px}
+ .calColumn small {font-size:10.5px}
+}
+@media(max-height:700px){
+ .calInstructions {margin-top:9px}
+ .calInstructions+#calLive .chart {height:96px}
+}

@@ -1,0 +1,10 @@
+# The UI is embedded verbatim. Keep the original line endings for byte-identical builds.
+*.cs -text
+*.css -text
+*.html -text
+*.js -text
+*.txt -text
+*.ps1 text eol=lf
+*.png binary
+*.ico binary
+*.ttf binary

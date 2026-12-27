@@ -1,0 +1,158 @@
+.buttons #saveBar[hidden]{display:none}
+.buttons{--gap:clamp(12px,1.15vw,19px)}
+.buttons .configTop{margin-bottom:0}
+.buttons .panel{padding:clamp(14px,1.45vw,22px)}
+.buttons .sidePanel{padding-top:12px;padding-bottom:14px;background:linear-gradient(115deg,#1b1f23,#16191e)}
+.speedHead{gap:7px}
+.speedHead .primary{padding:8px 16px}
+.speedHead .tool{width:29px;height:29px}
+.speedHead .quiet:disabled{visibility:hidden}
+.speedGrid{margin-top:12px;gap:0;border-top:1px solid var(--line);padding-top:14px}
+.speedCard{min-width:0;padding:0 clamp(16px,2.1vw,36px) 0 0}
+.speedCard+.speedCard{border-left:1px solid #32373d;padding:0 0 0 clamp(16px,2.1vw,36px)}
+.speedCard>.between,.speedCard .row{gap:10px}
+.sideGlyph{height:39px;width:39px;display:grid;place-items:center;border-radius:11px;background:#bcf54810;color:var(--lime)}
+.speedCard label{font-size:16px;font-weight:650;cursor:pointer}
+.speedCard small{display:block;color:#aab1bb}
+.speedCard .speedValue{text-align:right;font-size:12px;color:#aab1bb;white-space:nowrap;line-height:1.2}
+.speedCard output{color:var(--lime);font-weight:650;letter-spacing:-.8px;font-size:26px;font-variant-numeric:tabular-nums}
+.speedCard input[type=range]{flex-shrink:0;appearance:none;-webkit-appearance:none;height:26px;margin:6px 0 0;background:none;border:0;display:block}
+.speedCard input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:9px;background:linear-gradient(to right,var(--lime) 0 var(--pct),#393f46 var(--pct) 100%)}
+.speedCard input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;height:16px;width:16px;border-radius:50%;background:var(--lime);border:2px solid #16191c;box-shadow:0 0 0 1px var(--lime);margin-top:-5.5px}
+.speedCard input[type=range]:enabled:hover::-webkit-slider-thumb{box-shadow:0 0 0 1px var(--lime),0 0 0 7px #c0fa481a}
+.speedScale{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:0 0 10px}
+.speedScale button{border:1px solid transparent;background:#23282e;border-radius:6px;color:#bac1cb;text-align:center;padding:2px 0;font-variant-numeric:tabular-nums;transition:background .15s}
+.speedScale button:enabled:hover{background:#353c44;color:#fff}
+.speedScale button[aria-pressed=true]{color:var(--lime);background:#c0fa4810;border-color:#c0fa4833}
+.turboSwitch{display:flex;align-items:center;justify-content:flex-start;gap:7px;width:100%;min-height:36px;background:#22272e;border:1px solid #383e46;border-radius:9px;padding:6px 11px;color:#d2d9e2;font-size:12px}
+.turboSwitch svg{color:#ffc366}
+.turboSwitch b{font-weight:700;letter-spacing:.7px}
+.turboSwitch span{color:#b7bfca;font-variant-numeric:tabular-nums}
+.turboSwitch i{width:30px;height:16px;background:#464f5a;border-radius:30px;margin-left:auto;transition:background .15s}
+.turboSwitch i:before{content:"";display:block;width:12px;height:12px;border-radius:50%;background:#c6cdd6;margin:2px;transition:transform .16s}
+.turboSwitch:enabled:hover{border-color:#ab8347;background:#302a21}
+.turboSwitch[aria-pressed=true]{background:linear-gradient(105deg,#493419,#30271c);border-color:#996c30}
+.turboSwitch[aria-pressed=true],.turboSwitch[aria-pressed=true] span,.speedCard[data-turbo=true] output,.speedCard[data-turbo=true] .sideGlyph{color:#ffc366}
+.turboSwitch[aria-pressed=true] i{background:#ffc366}
+.turboSwitch[aria-pressed=true] i:before{transform:translateX(14px);background:#272015}
+.speedCard[data-turbo=true] .sideGlyph{background:#ffc36614}
+.speedCard[data-turbo=true] input{opacity:.38;filter:grayscale(1)}
+.sidePanel .speedHint{color:#9fa9b6;font-size:12px;margin:10px 0 0;line-height:1.4}
+.sidePanel .speedCard small{white-space:nowrap}
+.speedCard .sideGlyph{flex-shrink:0}
+@media(max-width:1110px){.speedCard .sideGlyph{display:none}}
+@media(max-width:910px){.speedCard label{font-size:14px}.sidePanel .speedCard .sidePeriod{font-size:10.5px}.sidePanel .speedCard small{font-size:11px}.speedCard>.between{gap:4px}}
+.speedCard input[type=range]{width:calc(100% - 12px);margin-inline:6px}
+.speedCard .speedScale button{font-size:12px;min-height:23px}
+.speedValue .sidePeriod{margin-top:2px;font-size:11.5px}
+@media(max-width:1030px){.speedCard .speedScale button{font-size:11.5px}.sideGlyph{display:none}}
+.speedCard.unavailable p{margin-top:5px;font-size:13px}
+.sidePanel .speedNote{font-size:13px;margin:10px 0 0}
+.buttons .buttonKey{padding:7px 11px}
+.buttons .mouseMap{height:280px}
+.buttons .aimBox{margin:8px 0}
+.buttons #assignmentGrid[inert] [data-select],.buttons #assignmentGrid[inert] button:not(.spot){opacity:.58}
+@media(max-width:1050px){.speedCard output{font-size:23px}.speedCard .sideGlyph{width:33px;height:36px}.speedCard small{font-size:11.5px}.speedCard .row{gap:7px}}
+@media(max-width:965px){.sideGlyph{display:none}.speedHead .primary{padding:8px 13px}}
+@media(max-width:690px){.speedCard{padding:0}.speedCard+.speedCard{border:none;padding:14px 0 0}.speedCard .row{gap:7px}}
+
+
+.speedCard[data-turbo]{display:flex;flex-direction:column}
+.sideDetails{flex:1}
+.sideModes,.sideActions,.sideBurst{display:flex;align-items:center;gap:6px}
+.sideModes{padding:3px;gap:3px;border-radius:9px;background:#101316;margin-top:10px}
+.sideModes button,.sideBurst button,.sideTimes{min-height:28px;border-radius:6px;background:transparent;padding:4px 6px;border:1px solid transparent;color:#b6c1cc;font-size:12px;line-height:1.15;white-space:nowrap;justify-content:center}
+.sideModes button{flex:1}
+.sideModes button:enabled:hover,.sideBurst button:enabled:hover,.sideTimes:enabled:hover{color:white;background:#2e353c}
+.sideModes button[aria-pressed=true],.sideBurst button[aria-pressed=true]{color:var(--lime);background:#25301c;border-color:#c0fa4828}
+.sideModes button:last-child[aria-pressed=true]{color:#ffcb86;background:#33291b;border-color:#614221}
+.sideBurst{font-size:12px;color:#b0bac4;margin-top:7px;gap:4px}
+.sideBurst>span{margin-right:4px}
+.sideBurst button{min-width:28px;flex:1;padding:2px 6px;min-height:25px;background:#242a30}
+.sideBurst button:last-child{flex:1.6;gap:6px;display:flex;align-items:center}
+.sideActions .turboSwitch{min-width:0;flex:1}
+.sideTimes{display:flex;align-items:center;gap:6px;padding:6px 10px;min-height:36px;border-radius:9px;background:#21262c;border:1px solid #383e46;font-size:12px;font-variant-numeric:tabular-nums}
+.sidePanel .sideWarning,.sidePanel .sideBurstNote,.sidePanel .sideMessage{font-size:12px;margin:6px 0 0;line-height:1.35;color:#abb4c1}
+.sidePanel .sideMessage{margin:12px 0}
+.sidePanel .sideWarning{color:#ecc077}
+.sideFields input{width:118px}
+.sideFields b{font-size:14px}
+@media(max-width:1130px){
+ .sideModes button,.sideBurst button,.sideTimes,.sideActions .turboSwitch{font-size:11.5px}
+ .sideActions .turboSwitch{gap:4px;padding-inline:7px}
+ .sideActions .turboSwitch b{letter-spacing:.3px}
+ .sideTimes{padding-inline:7px}
+ .sideModes button{padding-inline:4px}
+ .sideTimes svg:first-child{display:none}
+}
+@media(max-width:880px){
+ .sideActions .turboSwitch{font-size:11px}
+ .sideModes button{font-size:11px}
+ .sideActions .turboSwitch i{width:28px}
+ .sideActions .turboSwitch[aria-pressed=true] i:before{transform:translateX(12px)}
+}
+
+.buttons .profileLabel{min-width:0;max-width:31%}
+.layerTabs{flex-shrink:0;display:inline-flex;align-items:center;gap:3px;padding:3px;background:#14181d;border:1px solid #2e343b;border-radius:12px}
+.layerTabs button{font-size:13px;font-weight:650;min-height:32px;padding:4px 15px;border-radius:8px;background:transparent;color:#a6afbb}
+.layerTabs button:hover{background:#242b33}
+.layerTabs button[aria-pressed=true]{background:#c0fa4817;color:var(--lime);border-color:#b4ed4a60}
+.layerTabs button:nth-child(2){font-size:11.5px;letter-spacing:.5px}
+.layerTabs button:nth-child(2)[aria-pressed=true]{background:#60dcff18;color:#77dffc;border-color:#76dafa77}
+.layerTabs strong{font:700 13px var(--font);letter-spacing:0;border:1px solid currentColor;border-radius:4px;padding:0 5px}
+.layerTabs i,.draftDot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#ffc365}
+#assignmentGrid{--accent:var(--lime);align-items:stretch}
+#assignmentGrid[data-layer="1"]{--accent:#77dffc}
+#assignmentGrid .panel h2 svg,.layerTag,.layerInfo b,#assignmentGrid .link{color:var(--accent)}
+#assignmentGrid .link:hover{color:white}
+#assignmentGrid .mouseMap{height:262px;min-height:240px;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--accent) 10%,transparent),transparent 68%)}
+#assignmentGrid .spot.fnSpot{color:#77dffc;border-color:#77dffc;font-weight:700}
+#assignmentGrid .spot:is(.active,:hover){color:#0f1518;background:var(--accent);border-color:var(--accent)}
+.layerInfo,.layerTag{background:color-mix(in srgb,var(--accent) 5%,#15191e);border:1px solid color-mix(in srgb,var(--accent) 19%,#242930);border-radius:11px}
+.layerTag{font-weight:600;padding:3px 9px;border-radius:6px;font-size:12px}
+.layerInfo{padding:12px 14px}
+.layerInfo p,.aimRow p{font-size:12.5px;margin:6px 0}
+.layerInfo b{font-size:12px;letter-spacing:.7px}
+.layerInfo button{padding:6px 11px;font-size:13px;min-height:33px;width:100%;margin-top:5px}
+.mapPanel>p,.mapEditor>p{font-size:12px}
+#assignmentGrid .mapEditor{gap:12px}
+.mapEditor .buttonKey{min-height:34px;gap:8px}
+.mapEditor .buttonKey.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,#111417);color:var(--accent)}
+.mapEditor .buttonKey.active small{color:var(--accent)}
+.mapEditor .control{gap:6px}
+.mapEditor .control>b{font-size:13px;color:var(--accent)}
+.mapEditor .outline{font-size:13px;padding:6px 11px}
+.slotAssign{display:grid;gap:7px;margin-top:-3px}
+.slotAssign>.row select{flex:1}
+.slotAssign #slotCount{width:78px;font-size:14px}
+.aimRow h2{font-size:15px}
+.aimRow .grow{min-width:230px}
+.buttons .mapEditor p{margin:0}
+.buttons .buttonKey .draftDot{flex:0 0 6px}
+.buttons .sticky{bottom:-12px}
+.buttons .sticky .row{flex-shrink:0}
+.buttons .sticky>p{min-width:0;flex:1}
+.syncOnly{margin:12px 0 4px;gap:12px;display:grid;grid-template-columns:1fr 1fr;align-items:center}
+.syncOnly p{font-size:12px;grid-column:span 2}
+.syncGroups{flex-wrap:wrap}
+@media(max-width:980px){
+ .buttons .profileLabel{max-width:26%;gap:7px}
+ .buttons .configTop{gap:6px}
+ .buttons .configTop>.link{font-size:12px}
+ .layerTabs button{font-size:12px;padding:4px 11px}
+ .layerTabs button:nth-child(2){font-size:10px}
+ .buttons .panel h2{font-size:16px}
+ .buttons .mapEditor .buttonKey{font-size:12px;padding:6px 7px;gap:5px}
+ .buttons .mapEditor .buttonKey small{font-size:11.5px}
+ .mapEditor .link{font-size:12px}
+ .layerInfo .between{flex-wrap:wrap;gap:4px}
+ .buttons .sticky button{font-size:13px;padding:7px 11px}
+ .buttons .aimRow button{font-size:12px}
+}
+@media(max-width:770px){.buttons .configTop{flex-wrap:wrap}.buttons .profileLabel{max-width:43%}.buttons .configTop>.link{display:none}.buttons .sticky{flex-wrap:wrap}}
+
+.speedHead>.link{font-size:13px;color:#7ad9ff;padding:6px 7px}.speedHead>.link:hover{background:#75dafe12}.speedHead>.link:disabled{opacity:.45}
+@media(max-width:1110px){.speedHead .quiet:disabled{display:none}.speedHead>.link{font-size:12px;padding:4px}}
+
+.pBurstHead{display:flex;align-items:center;gap:12px;margin:9px 0 5px;color:#c0fa48;font-weight:650;font-size:12px}.pBurstHead strong{color:#dce4ef;font-weight:500}.pBurstHead button{margin-left:auto;background:none;color:#b9c9de;gap:6px;font-size:12px;padding:3px 4px}
+.sideBurst.burst40{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.sideBurst.burst40 button{padding:3px;min-width:0;font-size:12px}

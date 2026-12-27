@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="308" viewBox="0 0 1060 308" role="img" aria-labelledby="name desc">
+<title id="name">R5 Ultra 840 · HS2. Индикация и управление</title>
+<desc id="desc">Синий выше 95 процентов, фиолетовый при 50, красный при 15, мигающий красный при 5. Колесо переключает слой Fn. Две вспышки при входе и одна при выходе.</desc>
+<defs>
+<linearGradient id="bg"><stop stop-color="#161b27"/><stop offset="1" stop-color="#0b1019"/></linearGradient>
+<linearGradient id="led"><stop stop-color="#204dff"/><stop offset=".48" stop-color="#8000ff"/><stop offset=".88" stop-color="#ff2037"/><stop offset="1" stop-color="#ff2037"/></linearGradient>
+<linearGradient id="shell" x2="0.8" y2="1"><stop stop-color="#3a4351"/><stop offset="1" stop-color="#161e2d"/></linearGradient>
+<radialGradient id="halo"><stop stop-color="#027dff" stop-opacity=".85"/><stop offset="1" stop-color="#0054ff" stop-opacity="0"/></radialGradient>
+<pattern id="grid" width="26" height="22" patternUnits="userSpaceOnUse"><path d="M1 1h22L12 20zM16 20h21L26 3zM-10 20H10L0 3z" fill="#0b121e" stroke="#424c5c" stroke-width="1"/></pattern>
+</defs>
+<rect width="1060" height="308" rx="24" fill="url(#bg)"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#f3f6fe">
+<text x="44" y="46" font-weight="700" font-size="16" letter-spacing="3.3" fill="#bcfc52">ATTACK SHARK   /   840</text>
+<text x="40" y="108" font-size="59" font-weight="800" letter-spacing="-2">R5 ULTRA</text>
+<text x="342" y="106" font-size="36" font-weight="700" fill="#7be3ff">HS2</text>
+<text x="44" y="149" font-size="21">Заряд и переключение Fn по 2,4 ГГц</text>
+<g font-size="17" font-weight="600" fill="#dbe5f5"><text x="44" y="246">95–100 %</text><text x="278" y="246" text-anchor="middle">50 %</text><text x="468" y="246" text-anchor="middle">15 %</text><text x="553" y="246">≤ 5 %</text></g>
+<rect x="44" y="194" width="485" height="16" rx="8" fill="url(#led)"/>
+<path d="M554 202h10m16 0h10m16 0h10" stroke="#ff414d" stroke-width="13" stroke-linecap="round"/>
+<g transform="translate(699 18)">
+<path d="M16 74Q23 3 82 3T148 74Q176 259 82 269T16 74Z" fill="url(#shell)" stroke="#79899f" stroke-width="2"/>
+<path d="M24 105Q15 185 40 226Q85 280 128 226Q150 185 140 105Z" fill="url(#grid)" stroke="#4d596f"/>
+<path d="M82 4V99M18 90Q82 108 146 90" fill="none" stroke="#0a111c" stroke-width="4"/>
+<rect x="3" y="92" width="10" height="32" rx="4" fill="#99adca"/><rect x="1" y="130" width="10" height="35" rx="4" fill="#99adca"/>
+<ellipse cx="82" cy="58" rx="46" ry="56" fill="url(#halo)"/><rect x="71" y="31" width="22" height="54" rx="11" fill="#0b1321" stroke="#5092ff" stroke-width="2"/>
+<rect x="78" y="38" width="8" height="40" rx="4" fill="#68e8ff"/>
+<path d="M99 59H176" stroke="#72e1ff" stroke-width="1.5"/><circle cx="176" cy="59" r="3" fill="#72e1ff"/>
+</g>
+<g font-size="18"><text x="889" y="83" font-weight="700" fill="#77e9ff">Щелчок Fn</text><text x="888" y="157">Слой Fn</text><text x="888" y="228">Основной</text></g>
+<path d="M894 124h28m18 0h28m-74 70h28" stroke="#fa53ff" stroke-width="11" stroke-linecap="round"/>
+</g></svg>
